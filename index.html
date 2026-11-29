@@ -1,0 +1,3316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>今夜のひと皿 | 平日夜の3タップ献立即決</title>
+
+  <!-- PWA化の下地メタタグ -->
+  <meta name="application-name" content="今夜のひと皿" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="今夜のひと皿" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#faf7f2" id="meta-theme-color" />
+  <meta name="description" content="仕事終わりの平日夜に、スマホ片手3タップで夕飯を即決できる意思決定特化型Webアプリ" />
+
+  <!-- Google Fonts: Shippori Mincho（見出し・料理名） / Inter & Noto Sans JP（本文・操作UI） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // 温かみのある生成り（昼間基準）と落ち着いたアースカラー、少し疲れたくすみ紫（限界モード）の配色設計
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', '"Hiragino Sans"', '"Yu Gothic"', 'sans-serif'],
+            serif: ['"Shippori Mincho"', '"Hiragino Mincho ProN"', '"Yu Mincho"', 'serif'],
+          },
+          colors: {
+            paper: {
+              light: '#faf7f2',
+              dark: '#141312',
+            },
+            tint: {
+              light: '#f1ece3',
+              dark: '#1e1c1a',
+            },
+            rule: {
+              light: '#e4dcd0',
+              dark: '#2d2a26',
+            },
+            ink: {
+              light: '#26221e',
+              dark: '#ede9e2',
+            },
+            muted: {
+              light: '#746c62',
+              dark: '#989086',
+            },
+            vermilion: {
+              DEFAULT: '#c2512f',
+              hover: '#a84223',
+              dark: '#e07a59',
+              soft: '#f7eae3',
+            },
+            fatigue: {
+              bg: '#efeaf6',
+              bgHover: '#e7dff2',
+              border: '#cbbde0',
+              accent: '#634f82',
+              accentHover: '#523f6e',
+              ink: '#3a2c50',
+              muted: '#695982',
+              darkBg: '#221c2c',
+              darkBgHover: '#2a2236',
+              darkBorder: '#473a5e',
+              darkAccent: '#a993cc',
+              darkInk: '#ece4f7',
+              darkMuted: '#b5a6cc',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 基本挙動と控えめなトランジション・Safe Area対応 */
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      font-feature-settings: "palt" 1;
+    }
+
+    @keyframes subtleFade {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-step {
+      animation: subtleFade 0.2s ease-out forwards;
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-paper-light dark:bg-paper-dark text-ink-light dark:text-ink-dark font-sans antialiased selection:bg-vermilion/15">
+  <!-- アプリ全体コンテナ（スマホ幅基準の1カラム設計） -->
+  <div class="max-w-md mx-auto min-h-screen flex flex-col relative">
+    <!-- ヘッダー：器の線画アイコンを添えて温かみとアプリらしさを演出 -->
+    <header class="sticky top-0 z-30 bg-paper-light/95 dark:bg-paper-dark/95 backdrop-blur-sm border-b border-rule-light dark:border-rule-dark px-5 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="w-7 h-7 rounded-full bg-vermilion-soft dark:bg-vermilion/20 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-vermilion dark:text-vermilion-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+            <path d="M8 20h8" />
+            <path d="M9 8c0-1.2 1-1.6 1-2.8" />
+            <path d="M14.5 8c0-1.2 1-1.6 1-2.8" />
+          </svg>
+        </span>
+        <div class="flex items-baseline gap-2">
+          <h1 class="font-serif text-[17px] font-semibold tracking-wider text-ink-light dark:text-ink-dark">今夜のひと皿</h1>
+          <span class="text-[11px] text-muted-light dark:text-muted-dark tracking-wide">平日夜の献立帳</span>
+        </div>
+      </div>
+
+      <!-- テーマ切替（昼間／夜間） -->
+      <button
+        id="theme-toggle-btn"
+        type="button"
+        aria-label="昼間・夜間モードを切り替え"
+        class="p-2 -mr-2 rounded-lg text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark hover:bg-tint-light dark:hover:bg-tint-dark transition active:scale-95"
+      >
+        <span id="theme-icon"></span>
+      </button>
+    </header>
+
+    <!-- メインコンテンツ領域（十分な呼吸と下部ナビ余白） -->
+    <main id="app-main" class="flex-1 px-5 pt-6 pb-28 overflow-x-hidden">
+      <!-- 動的レンダリング -->
+    </main>
+
+    <!-- 固定ボトムナビゲーション（色付きピルを廃し、上部の極細ラインで現在地を示す） -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-paper-light/95 dark:bg-paper-dark/95 backdrop-blur-sm border-t border-rule-light dark:border-rule-dark safe-bottom">
+      <div class="grid grid-cols-4 px-2">
+        <button type="button" data-tab="decide" class="nav-btn relative flex flex-col items-center justify-center pt-2.5 pb-1.5 rounded-lg transition active:opacity-60">
+          <svg class="w-[19px] h-[19px] mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="2.2" />
+          </svg>
+          <span class="text-[10px] tracking-wide">決める</span>
+        </button>
+
+        <button type="button" data-tab="history" class="nav-btn relative flex flex-col items-center justify-center pt-2.5 pb-1.5 rounded-lg transition active:opacity-60">
+          <svg class="w-[19px] h-[19px] mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5v4.5l3 1.8" />
+          </svg>
+          <span class="text-[10px] tracking-wide">履歴</span>
+        </button>
+
+        <button type="button" data-tab="manage" class="nav-btn relative flex flex-col items-center justify-center pt-2.5 pb-1.5 rounded-lg transition active:opacity-60">
+          <svg class="w-[19px] h-[19px] mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16M4 12h16M4 17h10" />
+          </svg>
+          <span class="text-[10px] tracking-wide">献立一覧</span>
+        </button>
+
+        <button type="button" data-tab="packs" class="nav-btn relative flex flex-col items-center justify-center pt-2.5 pb-1.5 rounded-lg transition active:opacity-60">
+          <svg class="w-[19px] h-[19px] mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <span class="text-[10px] tracking-wide">追加・保存</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- レシピ詳細モーダル（履歴・管理画面から閲覧） -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="w-full max-w-md max-h-[88vh] bg-paper-light dark:bg-paper-dark border-t sm:border border-rule-light dark:border-rule-dark rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden animate-step">
+      <div class="px-5 py-3.5 border-b border-rule-light dark:border-rule-dark flex items-center justify-between shrink-0">
+        <span class="text-xs text-muted-light dark:text-muted-dark tracking-wider">レシピ詳細</span>
+        <button type="button" id="detail-modal-close" class="p-1.5 -mr-1.5 rounded-lg text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="p-5 overflow-y-auto space-y-6">
+        <!-- 動的挿入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- レシピ追加・編集モーダル -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="w-full max-w-md max-h-[92vh] bg-paper-light dark:bg-paper-dark border-t sm:border border-rule-light dark:border-rule-dark rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden animate-step">
+      <div class="px-5 py-3.5 border-b border-rule-light dark:border-rule-dark flex items-center justify-between shrink-0">
+        <h2 id="editor-modal-title" class="font-serif text-base font-semibold text-ink-light dark:text-ink-dark">メニューを追加</h2>
+        <button type="button" id="editor-modal-close" class="p-1.5 -mr-1.5 rounded-lg text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="recipe-form" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="form-id" />
+
+        <div>
+          <label for="form-name" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">メニュー名 <span class="text-vermilion dark:text-vermilion-dark">*</span></label>
+          <input id="form-name" type="text" required placeholder="例：豚バラもやしのレンジ蒸し"
+            class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="form-ingredient" class="block text-[11px] font-medium text-muted-light dark:text-muted-dark mb-1">メイン食材</label>
+            <select id="form-ingredient" class="w-full px-2.5 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-xs focus:outline-none focus:border-ink-light dark:focus:border-ink-dark">
+              <option value="鶏肉">鶏肉</option>
+              <option value="豚肉">豚肉</option>
+              <option value="牛肉">牛肉</option>
+              <option value="魚・海鮮">魚・海鮮</option>
+              <option value="卵・豆腐・惣菜">卵・豆腐・惣菜</option>
+            </select>
+          </div>
+          <div>
+            <label for="form-time" class="block text-[11px] font-medium text-muted-light dark:text-muted-dark mb-1">気力・時間</label>
+            <select id="form-time" class="w-full px-2.5 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-xs focus:outline-none focus:border-ink-light dark:focus:border-ink-dark">
+              <option value="limit">限界5分</option>
+              <option value="quick">サクッと10分</option>
+              <option value="normal">普通に15分〜</option>
+            </select>
+          </div>
+          <div>
+            <label for="form-mood" class="block text-[11px] font-medium text-muted-light dark:text-muted-dark mb-1">気分</label>
+            <select id="form-mood" class="w-full px-2.5 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-xs focus:outline-none focus:border-ink-light dark:focus:border-ink-dark">
+              <option value="hearty">がっつり</option>
+              <option value="light">さっぱり</option>
+              <option value="warm">あったか・丼</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="form-wash" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">洗い物レベル</label>
+            <input id="form-wash" type="text" placeholder="例：耐熱皿1枚（包丁なし）"
+              class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark" />
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              <button type="button" data-quick-wash="洗い物ほぼゼロ（包丁なし）" class="quick-wash-btn text-[10px] px-2 py-1 rounded-md border border-rule-light dark:border-rule-dark text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark">ほぼゼロ</button>
+              <button type="button" data-quick-wash="耐熱皿1枚（包丁なし）" class="quick-wash-btn text-[10px] px-2 py-1 rounded-md border border-rule-light dark:border-rule-dark text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark">耐熱皿1枚</button>
+              <button type="button" data-quick-wash="フライパン1つ" class="quick-wash-btn text-[10px] px-2 py-1 rounded-md border border-rule-light dark:border-rule-dark text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark">フライパン1つ</button>
+            </div>
+          </div>
+          <div>
+            <label for="form-side" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">おすすめ簡単副菜</label>
+            <input id="form-side" type="text" placeholder="例：パックの冷奴、即席味噌汁"
+              class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark" />
+          </div>
+        </div>
+
+        <div>
+          <label for="form-ingredients" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">材料（1行に1つずつ改行区切り） <span class="text-vermilion dark:text-vermilion-dark">*</span></label>
+          <textarea id="form-ingredients" rows="4" required placeholder="豚バラ薄切り肉 150g&#10;もやし 1袋&#10;ぽん酢 大さじ2"
+            class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark"></textarea>
+        </div>
+
+        <div>
+          <label for="form-step1" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">作り方 01 <span class="text-vermilion dark:text-vermilion-dark">*</span></label>
+          <textarea id="form-step1" rows="2" required placeholder="下ごしらえや加熱のステップ"
+            class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark"></textarea>
+        </div>
+
+        <div>
+          <label for="form-step2" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">作り方 02 <span class="text-vermilion dark:text-vermilion-dark">*</span></label>
+          <textarea id="form-step2" rows="2" required placeholder="味付け・仕上げのステップ"
+            class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark"></textarea>
+        </div>
+
+        <div>
+          <label for="form-tip" class="block text-xs font-medium text-muted-light dark:text-muted-dark mb-1.5">ひとことコツ（時短・洗い物削減）</label>
+          <input id="form-tip" type="text" placeholder="例：キッチンバサミを使えばまな板いらず"
+            class="w-full px-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-sm focus:outline-none focus:border-ink-light dark:focus:border-ink-dark" />
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" id="editor-cancel-btn" class="flex-1 py-3 rounded-lg border border-rule-light dark:border-rule-dark text-sm font-medium text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark">キャンセル</button>
+          <button type="submit" class="flex-1 py-3 rounded-lg bg-ink-light dark:bg-ink-dark text-paper-light dark:text-paper-dark text-sm font-semibold transition active:opacity-80">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- カスタム確認ダイアログ（alert/confirm不使用） -->
+  <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 backdrop-blur-[2px] p-5">
+    <div class="w-full max-w-sm bg-paper-light dark:bg-paper-dark border border-rule-light dark:border-rule-dark rounded-xl p-5 space-y-4 animate-step">
+      <div class="space-y-1.5">
+        <h3 id="confirm-title" class="font-serif text-base font-semibold text-ink-light dark:text-ink-dark">確認</h3>
+        <p id="confirm-message" class="text-xs text-muted-light dark:text-muted-dark leading-relaxed"></p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" id="confirm-cancel" class="flex-1 py-2.5 rounded-lg border border-rule-light dark:border-rule-dark text-xs font-medium text-muted-light dark:text-muted-dark">キャンセル</button>
+        <button type="button" id="confirm-ok" class="flex-1 py-2.5 rounded-lg bg-vermilion hover:bg-vermilion-hover text-white text-xs font-semibold transition active:opacity-80">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] w-[calc(100%-2.5rem)] max-w-sm pointer-events-none flex flex-col gap-2 items-center"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 定数・ストレージキー定義
+      // =========================================================================
+      const STORAGE_KEYS = {
+        RECIPES: 'yorumeshi_v2_recipes',
+        HISTORY: 'yorumeshi_v2_history',
+        THEME: 'yorumeshi_v2_theme',
+      };
+
+      const PACK_STARTER = '無料スターター';
+      const PACK_MY_MENU = 'マイメニュー';
+      const RECENT_EXCLUDE_COUNT = 5;
+
+      // 選択肢定義（ラベルと値のマッピング）
+      const INGREDIENT_OPTIONS = [
+        { value: '鶏肉', label: '鶏肉', sub: 'もも・むね・ささみ等' },
+        { value: '豚肉', label: '豚肉', sub: '豚こま・豚バラ・しゃぶ用' },
+        { value: '牛肉', label: '牛肉', sub: '切り落とし・薄切り' },
+        { value: '魚・海鮮', label: '魚・海鮮', sub: '缶詰・刺身・切り身' },
+        { value: '卵・豆腐・惣菜', label: '卵・豆腐・惣菜', sub: '冷蔵庫の定番＆スーパー惣菜' },
+        { value: 'おまかせ', label: 'おまかせ', sub: '全カテゴリからバランスよく' },
+      ];
+
+      const TIME_OPTIONS = [
+        { value: 'limit', label: '限界（包丁なし5分）', sub: 'レンジ・和えるだけ・洗い物最小' },
+        { value: 'quick', label: 'サクッと10分', sub: '焼く・茹でる・ワンパン中心' },
+        { value: 'normal', label: '普通に15分〜', sub: '少し余裕がある日の定番おかず' },
+        { value: 'any', label: 'どれでも', sub: '時間や手間は気にしない' },
+      ];
+
+      const MOOD_OPTIONS = [
+        { value: 'hearty', label: 'がっつり', sub: '白米が進む・食べ応え重視' },
+        { value: 'light', label: 'さっぱり', sub: '胃もたれしない・軽めの後味' },
+        { value: 'warm', label: 'あったか・丼', sub: '汁もの・のっけ丼でほっと一息' },
+        { value: 'any', label: 'どれでも', sub: '今の気分はおまかせ' },
+      ];
+
+      const TIME_LABELS = {
+        limit: '限界5分',
+        quick: 'サクッと10分',
+        normal: '普通に15分〜',
+      };
+
+      const MOOD_LABELS = {
+        hearty: 'がっつり',
+        light: 'さっぱり',
+        warm: 'あったか・丼',
+      };
+
+      // =========================================================================
+      // 統一タッチのデュオトーン線画イラストアイコン（チープな絵文字不使用）
+      // 落ち着いた和のくすみカラー背景＋細い主線で直感的な視認性を担保
+      // =========================================================================
+
+      /** 食材カテゴリ別イラストSVGを返す */
+      function getIngredientIcon(ingredient, sizeClass = 'w-9 h-9') {
+        const map = {
+          '鶏肉': {
+            bg: 'bg-[#f6ead7] dark:bg-[#2f261b]',
+            fg: 'text-[#8c5a24] dark:text-[#ddb07a]',
+            svg: `<svg class="w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 5.5a5 5 0 0 1 4 8.2c-1.1 1.4-2.8 2.1-4.8 2.3l-3.2.4-2.1 2.1a1.5 1.5 0 1 1-2.1-2.1l.4-.4-.4-.4a1.5 1.5 0 1 1 2.1-2.1l2.1-2.1.4-3.2a5 5 0 0 1 3.6-2.7Z"/>
+              <path d="M13.5 9.2c.8-.5 1.8-.3 2.3.4" opacity="0.7"/>
+            </svg>`,
+          },
+          '豚肉': {
+            bg: 'bg-[#f6e4e0] dark:bg-[#31201e]',
+            fg: 'text-[#9c4b40] dark:text-[#e39c91]',
+            svg: `<svg class="w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.5 11.5a6.5 6.5 0 0 1 13 0c0 3.2-2.6 5.8-6.5 5.8s-6.5-2.6-6.5-5.8Z"/>
+              <path d="M7.2 7.2 5.4 4.8l3.5.9"/>
+              <path d="M16.8 7.2 18.6 4.8l-3.5.9"/>
+              <ellipse cx="12" cy="13.2" rx="2.6" ry="1.8"/>
+              <path d="M11 13.2h.01M13 13.2h.01" stroke-width="2"/>
+              <path d="M9.3 10.4h.01M14.7 10.4h.01" stroke-width="2"/>
+            </svg>`,
+          },
+          '牛肉': {
+            bg: 'bg-[#f1e3da] dark:bg-[#2e221c]',
+            fg: 'text-[#7d402c] dark:text-[#d89b82]',
+            svg: `<svg class="w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 6.5c0-1.5 1.2-2.3 2.5-2.3"/>
+              <path d="M19 6.5c0-1.5-1.2-2.3-2.5-2.3"/>
+              <path d="M6.8 7.2C7.8 6 9.8 5.5 12 5.5s4.2.5 5.2 1.7l1.2 4.3c.3 1.2-.2 2.4-1.2 3.1l-.5 2.5c-.3 1.2-1.4 2-2.6 2H9.9c-1.2 0-2.3-.8-2.6-2l-.5-2.5c-1-.7-1.5-1.9-1.2-3.1l1.2-4.3Z"/>
+              <path d="M7.8 14.3h8.4"/>
+              <path d="M10.2 16.5h.01M13.8 16.5h.01" stroke-width="2"/>
+              <path d="M9.5 10.8h.01M14.5 10.8h.01" stroke-width="2"/>
+            </svg>`,
+          },
+          '魚・海鮮': {
+            bg: 'bg-[#e1edea] dark:bg-[#1c2b29]',
+            fg: 'text-[#2e6761] dark:text-[#86c2ba]',
+            svg: `<svg class="w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 12c2.8-3.8 7-5 11.2-3.4l2.8-2.4v11.6l-2.8-2.4C10.5 17 6.3 15.8 3.5 12Z"/>
+              <path d="M17.5 12h3"/>
+              <path d="M8.5 11.3h.01" stroke-width="2.1"/>
+              <path d="M11.8 9.2c-.8 1.7-.8 3.9 0 5.6" opacity="0.65"/>
+            </svg>`,
+          },
+          '卵・豆腐・惣菜': {
+            bg: 'bg-[#f6f0d8] dark:bg-[#2c281a]',
+            fg: 'text-[#876d22] dark:text-[#dec26d]',
+            svg: `<svg class="w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4.5c3.8 0 6.8 3.8 6.8 8.3 0 3.7-2.8 6.7-6.8 6.7s-6.8-3-6.8-6.7c0-4.5 3-8.3 6.8-8.3Z"/>
+              <circle cx="12" cy="13.2" r="2.7"/>
+            </svg>`,
+          },
+          'おまかせ': {
+            bg: 'bg-[#e7efe3] dark:bg-[#202b1e]',
+            fg: 'text-[#486c40] dark:text-[#9cc292]',
+            svg: `<svg class="w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 12.5h15a7.5 7.5 0 0 1-15 0Z"/>
+              <path d="M8.5 20h7"/>
+              <path d="M7.5 9.2 17 5"/>
+              <path d="M10.5 9.6 18 7.3"/>
+            </svg>`,
+          },
+        };
+        const item = map[ingredient] || map['おまかせ'];
+        return `<span class="${sizeClass} rounded-xl ${item.bg} ${item.fg} flex items-center justify-center shrink-0">${item.svg}</span>`;
+      }
+
+      /** 気力・時間オプション用イラストSVG */
+      function getTimeIcon(timeVal) {
+        const map = {
+          limit: {
+            bg: 'bg-fatigue-bg dark:bg-fatigue-darkBg',
+            fg: 'text-fatigue-accent dark:text-fatigue-darkAccent',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="7.5" width="15.5" height="9" rx="2"/>
+              <path d="M21 10.5v3"/>
+              <path d="M6.8 10.5v3" stroke-width="2.2"/>
+            </svg>`,
+          },
+          quick: {
+            bg: 'bg-[#f6ead7] dark:bg-[#2f261b]',
+            fg: 'text-[#965a24] dark:text-[#e0ae76]',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10.5" cy="12" r="5.8"/>
+              <path d="M16.3 12h4.7"/>
+              <path d="M8.8 10.5c.8-.8 2.6-.8 3.4 0" opacity="0.65"/>
+            </svg>`,
+          },
+          normal: {
+            bg: 'bg-[#e7efe3] dark:bg-[#202b1e]',
+            fg: 'text-[#486c40] dark:text-[#9cc292]',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 10.5h14v5.5a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 5 16v-5.5Z"/>
+              <path d="M3 12h2M19 12h2"/>
+              <path d="M9.5 7.5c0-1.1.9-1.5.9-2.6M14 7.5c0-1.1.9-1.5.9-2.6"/>
+            </svg>`,
+          },
+          any: {
+            bg: 'bg-tint-light dark:bg-tint-dark',
+            fg: 'text-muted-light dark:text-muted-dark',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="8"/>
+              <path d="M12 8v4l2.8 1.6"/>
+            </svg>`,
+          },
+        };
+        const item = map[timeVal] || map.any;
+        return `<span class="w-9 h-9 rounded-xl ${item.bg} ${item.fg} flex items-center justify-center shrink-0">${item.svg}</span>`;
+      }
+
+      /** 気分オプション用イラストSVG */
+      function getMoodIcon(moodVal) {
+        const map = {
+          hearty: {
+            bg: 'bg-[#f6e4e0] dark:bg-[#31201e]',
+            fg: 'text-[#a34632] dark:text-[#e6927c]',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 13h15a7.5 7.5 0 0 1-15 0Z"/>
+              <path d="M6.2 13c.8-3 2.8-4.5 5.8-4.5s5 1.5 5.8 4.5"/>
+              <path d="M9 20h6"/>
+            </svg>`,
+          },
+          light: {
+            bg: 'bg-[#e1edea] dark:bg-[#1c2b29]',
+            fg: 'text-[#2e6761] dark:text-[#86c2ba]',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18.5 5.5C13 5.5 7.5 8.5 6 14.5c4.5 1.5 10.5-1 12.5-9Z"/>
+              <path d="M6 14.5 4.5 19"/>
+              <path d="M9.5 13c2-1.5 4.2-3 6-4.5" opacity="0.7"/>
+            </svg>`,
+          },
+          warm: {
+            bg: 'bg-[#f6ead7] dark:bg-[#2f261b]',
+            fg: 'text-[#965a24] dark:text-[#e0ae76]',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 12.5h15a7.5 7.5 0 0 1-15 0Z"/>
+              <path d="M8.5 20h7"/>
+              <path d="M9 9c0-1.3 1-1.8 1-3M14 9c0-1.3 1-1.8 1-3"/>
+            </svg>`,
+          },
+          any: {
+            bg: 'bg-tint-light dark:bg-tint-dark',
+            fg: 'text-muted-light dark:text-muted-dark',
+            svg: `<svg class="w-[60%] h-[60%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4.5 14 9.5l5 .5-3.8 3.3 1.1 5-4.3-2.6-4.3 2.6 1.1-5L5 10l5-.5 2-5Z"/>
+            </svg>`,
+          },
+        };
+        const item = map[moodVal] || map.any;
+        return `<span class="w-9 h-9 rounded-xl ${item.bg} ${item.fg} flex items-center justify-center shrink-0">${item.svg}</span>`;
+      }
+
+      /** 限界ボタン専用の「少し疲れた電池＆三日月」イラストSVG */
+      function getFatigueIllustration() {
+        return `<span class="w-11 h-11 rounded-xl bg-white/75 dark:bg-fatigue-darkBorder/55 border border-fatigue-border/80 dark:border-fatigue-darkBorder flex items-center justify-center shrink-0 text-fatigue-accent dark:text-fatigue-darkAccent">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="10.5" width="14" height="8" rx="2"/>
+            <path d="M18.5 13.2v2.6"/>
+            <path d="M5.8 13.2v2.6" stroke-width="2.2"/>
+            <path d="M18.5 4.2a3.3 3.3 0 0 0 2.8 4.8 3.6 3.6 0 1 1-2.8-4.8Z" opacity="0.85"/>
+          </svg>
+        </span>`;
+      }
+
+      // =========================================================================
+      // 標準内蔵レシピデータ（無料スターター30品）
+      // 5食材 × 3時間 × 3気分をバランスよく網羅
+      // =========================================================================
+      const STARTER_RECIPES = [
+        // --- 鶏肉（6品） ---
+        {
+          id: 'starter-chicken-01',
+          name: '鶏ささみと梅しそのレンジ蒸し',
+          ingredient: '鶏肉',
+          time: 'limit',
+          mood: 'light',
+          washLevel: '耐熱皿1枚（包丁なし）',
+          sideDish: 'パックの冷奴、即席お吸い物',
+          ingredients: [
+            '鶏ささみ 3本',
+            '梅干し 2個',
+            '大葉（ちぎる） 4枚',
+            '酒 大さじ1',
+            'ぽん酢 大さじ1.5'
+          ],
+          step1: '耐熱皿にささみを並べ、フォークで数ヶ所穴を開けて酒を振り、ふんわりラップをして600Wで3分加熱する。',
+          step2: '粗熱が取れたらフォークでほぐし、種を除いてちぎった梅干し・大葉・ぽん酢を和える。',
+          tip: 'ささみの筋は加熱後にフォークでほぐすとスルッと取れるので下処理いらずです。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-chicken-02',
+          name: 'レンジで一発！よだれ鶏風',
+          ingredient: '鶏肉',
+          time: 'limit',
+          mood: 'hearty',
+          washLevel: '耐熱ボウル1つ（包丁なし）',
+          sideDish: '市販の春雨サラダ',
+          ingredients: [
+            '鶏むね肉（またはもも肉） 200g',
+            '市販の刻みねぎ 大さじ3',
+            'ぽん酢 大さじ2',
+            'ごま油 大さじ1',
+            '砂糖 小さじ1',
+            'ラー油 お好みで'
+          ],
+          step1: '耐熱皿に鶏肉をのせてフォークで数ヶ所刺し、ラップをして600Wで3分半〜4分加熱してそのまま2分蒸らす。',
+          step2: '食べやすくほぐすかキッチンバサミで切り、刻みねぎ・ぽん酢・ごま油・砂糖・ラー油を混ぜたタレをかける。',
+          tip: '加熱後にラップをしたまま2分置く余熱調理で、鶏むね肉でもパサつかずしっとり仕上がります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-chicken-03',
+          name: '鶏もも肉の照り焼きチキン',
+          ingredient: '鶏肉',
+          time: 'quick',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ',
+          sideDish: 'カットキャベツの千切り',
+          ingredients: [
+            '鶏もも肉 1枚（約250g）',
+            '醤油 大さじ1.5',
+            'みりん 大さじ1.5',
+            '砂糖 大さじ1/2',
+            'サラダ油 小さじ1'
+          ],
+          step1: 'フライパンに油を熱し、鶏もも肉を皮目から入れて中火で4分焼き、裏返して蓋をし弱火で3分蒸し焼きにする。',
+          step2: '余分な脂をキッチンペーパーで拭き取り、醤油・みりん・砂糖を加えて照りが出るまで煮絡める。',
+          tip: '唐揚げ用カット済みの鶏もも肉を使えば、包丁もまな板も使わず5分で焼けます。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-chicken-04',
+          name: '鶏むね肉とキャベツの塩だれ炒め',
+          ingredient: '鶏肉',
+          time: 'quick',
+          mood: 'light',
+          washLevel: 'フライパン1つ',
+          sideDish: 'わかめスープ',
+          ingredients: [
+            '鶏むね肉（そぎ切り） 200g',
+            'ざく切りキャベツ（カット野菜可） 150g',
+            '鶏ガラスープの素 小さじ1.5',
+            'ごま油 大さじ1',
+            '酒 大さじ1',
+            '黒こしょう 適量'
+          ],
+          step1: 'フライパンにごま油を熱して鶏むね肉を炒め、色が変わったらキャベツと酒を加えて強火でサッと炒める。',
+          step2: '鶏ガラスープの素と黒こしょうを振り入れ、全体に味が馴染んだら火を止める。',
+          tip: 'コンビニやスーパーの「炒め物用カットキャベツ」を使えば包丁なしで完成します。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-chicken-05',
+          name: 'ふわとろ親子丼',
+          ingredient: '鶏肉',
+          time: 'normal',
+          mood: 'warm',
+          washLevel: '小さめフライパン1つ',
+          sideDish: '即席味噌汁、漬物',
+          ingredients: [
+            '鶏もも肉（こま切れ） 150g',
+            '玉ねぎ（薄切り） 1/4個',
+            '卵 2個',
+            'めんつゆ（3倍濃縮） 大さじ2.5',
+            '水 80ml',
+            '温かいご飯 1杯分'
+          ],
+          step1: '小さめフライパンに水・めんつゆ・玉ねぎ・鶏肉を入れて中火にかけ、鶏肉に火が通るまで3分ほど煮る。',
+          step2: '溶き卵の2/3量を回し入れて蓋をし1分、残りの卵を加えて火を止め、半熟のままご飯にのせる。',
+          tip: '卵を2回に分けて入れると、お店のようなとろとろ食感に仕上がります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-chicken-06',
+          name: '鶏団子と白菜の春雨スープ煮',
+          ingredient: '鶏肉',
+          time: 'normal',
+          mood: 'warm',
+          washLevel: '小鍋1つ（包丁なし）',
+          sideDish: '塩おにぎり',
+          ingredients: [
+            '市販のチルド鶏団子 6〜8個',
+            'カット白菜 150g',
+            '乾燥春雨 30g',
+            '水 350ml',
+            '鶏ガラスープの素 大さじ1',
+            'ごま油 少々'
+          ],
+          step1: '小鍋に水・鶏ガラスープの素・鶏団子・白菜を入れて沸かし、中火で4分ほど煮る。',
+          step2: '乾燥春雨をそのまま加えてさらに3分煮込み、仕上げにごま油を垂らす。',
+          tip: '乾燥春雨は下茹で不要で鍋に直接入れられるタイプを選ぶと手間が激減します。',
+          packName: PACK_STARTER
+        },
+
+        // --- 豚肉（6品） ---
+        {
+          id: 'starter-pork-01',
+          name: '豚バラもやしのレンジ蒸しぽん酢',
+          ingredient: '豚肉',
+          time: 'limit',
+          mood: 'light',
+          washLevel: '耐熱皿1枚（包丁なし）',
+          sideDish: 'キムチ、冷奴',
+          ingredients: [
+            '豚バラ薄切り肉 150g',
+            'もやし 1袋',
+            '酒 大さじ1',
+            'ぽん酢 大さじ2',
+            '白いりごま 適量'
+          ],
+          step1: '耐熱皿にもやしを広げ、その上に豚バラ肉を重ならないようにのせて酒を振り、ふんわりラップをして600Wで4分加熱する。',
+          step2: '水気を軽く切り、ぽん酢と白いりごまをたっぷりかけていただく。',
+          tip: '豚肉はキッチンバサミで3等分に切りながらのせると食べやすくなります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-pork-02',
+          name: '豚こまキムチのレンジスタミナ皿',
+          ingredient: '豚肉',
+          time: 'limit',
+          mood: 'hearty',
+          washLevel: '耐熱ボウル1つ（包丁なし）',
+          sideDish: '韓国のり、わかめスープ',
+          ingredients: [
+            '豚こま切れ肉 150g',
+            '白菜キムチ 100g',
+            'ごま油 小さじ2',
+            '醤油 小さじ1',
+            '温かいご飯 お好みで'
+          ],
+          step1: '耐熱ボウルに豚こま切れ肉・キムチ・ごま油・醤油を入れて軽く混ぜ、ふんわりラップをして600Wで3分半加熱する。',
+          step2: '一度取り出して全体をほぐすように混ぜ、さらに30秒加熱して火を通す。',
+          tip: 'フライパンを使わないので油ハネの掃除がゼロ。そのまま丼にしても絶品です。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-pork-03',
+          name: '定番！豚のしょうが焼き',
+          ingredient: '豚肉',
+          time: 'quick',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: '千切りキャベツ、ミニトマト',
+          ingredients: [
+            '豚こま切れ肉（またはしょうが焼き用） 200g',
+            '醤油 大さじ1.5',
+            'みりん 大さじ1.5',
+            '酒 大さじ1',
+            'チューブしょうが 3cm',
+            'サラダ油 小さじ1'
+          ],
+          step1: 'フライパンに油を熱して豚肉を広げ、中火で両面に焼き色がつくまで3分ほど焼く。',
+          step2: '混ぜ合わせた醤油・みりん・酒・チューブしょうがを回し入れ、汁気が少なくなるまで煮絡める。',
+          tip: '豚こま肉を使えば包丁いらずで5分で完成します。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-pork-04',
+          name: '豚しゃぶとレタスのごまぽんサラダ風',
+          ingredient: '豚肉',
+          time: 'quick',
+          mood: 'light',
+          washLevel: '小鍋1つ（包丁なし）',
+          sideDish: 'もずく酢、味噌汁',
+          ingredients: [
+            '豚ロースしゃぶしゃぶ用 180g',
+            'レタス 3〜4枚',
+            'ぽん酢 大さじ2',
+            '白すりごま 大さじ1',
+            'ごま油 小さじ1'
+          ],
+          step1: '小鍋に湯を沸かして弱火にし、豚肉を1枚ずつ広げて色が変わるまでサッと茹でてザルに上げる。',
+          step2: '手でちぎったレタスの上に豚肉をのせ、ぽん酢・白すりごま・ごま油を混ぜたタレをかける。',
+          tip: '沸騰した湯ではなく弱火の湯で茹でると、豚肉が硬くならず柔らかく仕上がります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-pork-05',
+          name: '豚バラと大根のほっこり甘辛煮',
+          ingredient: '豚肉',
+          time: 'normal',
+          mood: 'warm',
+          washLevel: 'フライパン1つ',
+          sideDish: 'ほうれん草のおひたし（冷凍可）',
+          ingredients: [
+            '豚バラ薄切り肉 150g',
+            '大根（いちょう切り） 150g',
+            'めんつゆ（3倍濃縮） 大さじ2.5',
+            '水 100ml',
+            'チューブしょうが 2cm'
+          ],
+          step1: '大根は耐熱容器に入れてラップをし600Wで3分下茹でし、フライパンで豚バラ肉と一緒にサッと炒める。',
+          step2: '水・めんつゆ・チューブしょうがを加えて蓋をし、中火で7〜8分煮汁が半分になるまで煮込む。',
+          tip: '大根を最初にレンジ加熱しておくことで、10分以内の煮込みでも中まで味が染みます。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-pork-06',
+          name: '具だくさん豚汁定食',
+          ingredient: '豚肉',
+          time: 'normal',
+          mood: 'warm',
+          washLevel: '小鍋1つ（包丁なし）',
+          sideDish: '納豆、卵かけご飯',
+          ingredients: [
+            '豚こま切れ肉 120g',
+            '市販の豚汁用カット野菜 1袋',
+            '水 350ml',
+            '和風だしの素 小さじ1',
+            '味噌 大さじ1.5〜2',
+            'ごま油 小さじ1'
+          ],
+          step1: '小鍋にごま油を熱して豚肉を炒め、豚汁用カット野菜を加えてサッと油を馴染ませる。',
+          step2: '水と和風だしの素を入れて沸騰後5分ほど煮込み、火を弱めて味噌を溶き入れる。',
+          tip: '水煮の「豚汁の具」パックを使えば、下処理なしで本格豚汁があっという間に作れます。',
+          packName: PACK_STARTER
+        },
+
+        // --- 牛肉（6品） ---
+        {
+          id: 'starter-beef-01',
+          name: 'レンジで3分！牛しゃぶおろしぽん酢',
+          ingredient: '牛肉',
+          time: 'limit',
+          mood: 'light',
+          washLevel: '耐熱皿1枚（包丁なし）',
+          sideDish: '枝豆（冷凍）、味噌汁',
+          ingredients: [
+            '牛切り落とし肉（またはしゃぶ用） 150g',
+            '市販のカット水菜（または千切りキャベツ） 1袋',
+            'ぽん酢 大さじ2',
+            '酒 大さじ1',
+            '大根おろし（チューブ可） 適量'
+          ],
+          step1: '耐熱皿にカット野菜を敷き、牛肉を広げて酒を振り、ふんわりラップをして600Wで3分加熱する。',
+          step2: '牛肉の色が変わったことを確認し、大根おろしをのせてぽん酢を回しかける。',
+          tip: '牛肉は加熱しすぎると硬くなるため、3分で少し赤い部分があれば30秒ずつ追加してください。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-beef-02',
+          name: '焼肉のタレで即席牛カルビ風',
+          ingredient: '牛肉',
+          time: 'limit',
+          mood: 'hearty',
+          washLevel: '耐熱ボウル1つ（包丁なし）',
+          sideDish: 'チョレギサラダ（カット野菜）',
+          ingredients: [
+            '牛切り落とし肉 180g',
+            '市販の焼肉のタレ 大さじ2.5',
+            '白いりごま 適量',
+            '温かいご飯 1杯分'
+          ],
+          step1: '耐熱ボウルに牛肉と焼肉のタレを入れてよく揉み込み、ふんわりラップをして600Wで3分加熱する。',
+          step2: '一度混ぜてさらに30秒〜1分加熱し、白いりごまを振ってご飯に添える（またはのせる）。',
+          tip: 'タレを先に揉み込んでから加熱することで、お肉が柔らかくジューシーに仕上がります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-beef-03',
+          name: '牛肉とピーマンのオイスター炒め',
+          ingredient: '牛肉',
+          time: 'quick',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ',
+          sideDish: '中華コーンスープ',
+          ingredients: [
+            '牛切り落とし肉 150g',
+            'ピーマン 3個',
+            'オイスターソース 大さじ1',
+            '醤油 小さじ1',
+            '片栗粉 小さじ1',
+            'ごま油 小さじ2'
+          ],
+          step1: '牛肉に片栗粉をまぶし、細切りにしたピーマンと一緒にごま油を熱したフライパンで中火で3分炒める。',
+          step2: 'オイスターソースと醤油を加えて全体に照りよく絡める。',
+          tip: 'ピーマンはキッチンバサミで縦に細切りにすれば、まな板を洗わずに済みます。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-beef-04',
+          name: '10分で完成！つゆだく牛丼',
+          ingredient: '牛肉',
+          time: 'quick',
+          mood: 'warm',
+          washLevel: '小さめフライパン1つ',
+          sideDish: '紅しょうが、生卵、味噌汁',
+          ingredients: [
+            '牛切り落とし肉 150g',
+            '玉ねぎ（薄切り） 1/4個',
+            'めんつゆ（3倍濃縮） 大さじ2.5',
+            '水 80ml',
+            '砂糖 小さじ1',
+            'チューブしょうが 2cm'
+          ],
+          step1: '小さめフライパンに水・めんつゆ・砂糖・しょうが・玉ねぎを入れて沸かし、2分ほど煮る。',
+          step2: '牛肉を広げ入れてアクを軽く取り、中火で3〜4分煮て温かいご飯につゆごと盛る。',
+          tip: 'めんつゆベースなら調味料を何種類も計る必要がなく、失敗なく味が決まります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-beef-05',
+          name: '牛肉と豆腐のすき煮風',
+          ingredient: '牛肉',
+          time: 'normal',
+          mood: 'warm',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: '溶き卵（つけダレ用）',
+          ingredients: [
+            '牛切り落とし肉 150g',
+            '木綿豆腐（または焼き豆腐） 1/2丁',
+            '醤油 大さじ2',
+            'みりん 大さじ2',
+            '砂糖 大さじ1',
+            '水 80ml'
+          ],
+          step1: 'フライパンに水・醤油・みりん・砂糖を入れて沸かし、食べやすく手でちぎった豆腐を入れる。',
+          step2: '牛肉を広げて入れ、中火で5〜6分ほど煮汁が煮詰まるまで煮込む。',
+          tip: '豆腐は包丁で切らずにスプーンや手で大きくちぎると、味がよく染みて洗い物も減ります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-beef-06',
+          name: '牛肉と水菜のさっぱり和風炒め',
+          ingredient: '牛肉',
+          time: 'normal',
+          mood: 'light',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: '冷奴、お吸い物',
+          ingredients: [
+            '牛切り落とし肉 150g',
+            'カット水菜 1袋',
+            'ぽん酢 大さじ2',
+            'バター（またはごま油） 10g',
+            '粗挽き黒こしょう 適量'
+          ],
+          step1: 'フライパンにバターを溶かして牛肉を炒め、火が通ったらカット水菜を加えて1分だけサッと炒める。',
+          step2: '火を止めてぽん酢を回し入れ、粗挽き黒こしょうを振る。',
+          tip: '水菜はシャキシャキ感を残すため、火を止める直前に入れて余熱でしんなりさせるのがコツです。',
+          packName: PACK_STARTER
+        },
+
+        // --- 魚・海鮮（6品） ---
+        {
+          id: 'starter-fish-01',
+          name: 'サバ味噌缶とねぎの温玉のっけ丼',
+          ingredient: '魚・海鮮',
+          time: 'limit',
+          mood: 'warm',
+          washLevel: '丼ぶり1つ（包丁・火気なし）',
+          sideDish: '即席あおさ味噌汁',
+          ingredients: [
+            'サバ味噌煮缶 1缶',
+            '市販の温泉卵 1個',
+            '市販の刻みねぎ 大さじ2',
+            '温かいご飯 1杯分',
+            '七味唐辛子 お好みで'
+          ],
+          step1: '温かいご飯を丼によそい、汁ごと軽く温めた（またはそのままの）サバ味噌煮缶をほぐしながらのせる。',
+          step2: '中央に温泉卵を落とし、刻みねぎと七味唐辛子を散らす。',
+          tip: '調理時間わずか2分。サバ缶の煮汁がご飯に染みて、疲れた夜でも箸が止まりません。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-fish-02',
+          name: '漬けマグロとアボカドのポキ丼',
+          ingredient: '魚・海鮮',
+          time: 'limit',
+          mood: 'light',
+          washLevel: 'ボウル1つ（火気なし）',
+          sideDish: 'もずく酢、わかめスープ',
+          ingredients: [
+            'マグロ刺身（切り落とし・ブツ） 100g',
+            'アボカド 1/2個',
+            '醤油 大さじ1',
+            'ごま油 小さじ2',
+            'わさび 2cm',
+            '温かいご飯 1杯分'
+          ],
+          step1: 'ボウルに醤油・ごま油・わさびを混ぜ、マグロ刺身と角切りにしたアボカドを和える。',
+          step2: '丼によそったご飯の上にたっぷり盛り付ける。',
+          tip: 'スーパーの「マグロブツ切り」と「冷凍カットアボカド」を使えば包丁すら不要です。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-fish-03',
+          name: 'ツナ缶と塩昆布の無限ピーマン炒め',
+          ingredient: '魚・海鮮',
+          time: 'limit',
+          mood: 'hearty',
+          washLevel: '耐熱ボウル1つ（包丁なし）',
+          sideDish: '目玉焼き、ご飯',
+          ingredients: [
+            'ツナ缶（オイル漬け） 1缶',
+            'ピーマン 4個',
+            '塩昆布 ひとつまみ（約8g）',
+            '鶏ガラスープの素 小さじ1/2',
+            '黒こしょう 適量'
+          ],
+          step1: 'キッチンバサミで細切りにしたピーマンを耐熱ボウルに入れ、オイルごとのツナ缶・塩昆布・鶏ガラスープの素を加える。',
+          step2: 'ふんわりラップをして600Wで3分加熱し、全体をよく混ぜて黒こしょうを振る。',
+          tip: 'ツナ缶のオイルをそのまま使うことでコクが出て、ご飯がすすむおかずになります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-fish-04',
+          name: '鮭のガリバタ醤油ソテー',
+          ingredient: '魚・海鮮',
+          time: 'quick',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: '冷凍ブロッコリー（レンジ解凍）',
+          ingredients: [
+            '生鮭切り身 2切れ',
+            'バター 10g',
+            '醤油 大さじ1',
+            'チューブにんにく 2cm',
+            '塩・こしょう 少々'
+          ],
+          step1: '生鮭に軽く塩・こしょうを振り、バターを溶かしたフライパンで中火で片面3分ずつ焼く。',
+          step2: '火を弱めて醤油とチューブにんにくを加え、鮭全体に香ばしく絡める。',
+          tip: '空いたスペースに冷凍ブロッコリーやコーンを一緒に入れて焼くと付け合わせも同時に完成します。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-fish-05',
+          name: 'たらとキノコのホイル蒸し',
+          ingredient: '魚・海鮮',
+          time: 'quick',
+          mood: 'light',
+          washLevel: '洗い物ほぼゼロ（包丁なし）',
+          sideDish: '冷奴、味噌汁',
+          ingredients: [
+            '生たら切り身 2切れ',
+            'しめじ（石づきカット済み） 1/2パック',
+            '酒 大さじ1',
+            'ぽん酢 大さじ1.5',
+            'バター 5g'
+          ],
+          step1: 'アルミホイルにたらとしめじをのせ、酒とバターを加えてホイルの口をしっかり閉じる。',
+          step2: 'フライパン（またはトースター）で8分ほど蒸し焼きにし、開けてぽん酢をかける。',
+          tip: 'ホイルのままお皿にのせて食べれば、フライパンもお皿もほとんど汚れません。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-fish-06',
+          name: 'ぶりの照り焼き',
+          ingredient: '魚・海鮮',
+          time: 'normal',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: 'ほうれん草のおひたし、味噌汁',
+          ingredients: [
+            'ぶり切り身 2切れ',
+            '醤油 大さじ1.5',
+            'みりん 大さじ1.5',
+            '酒 大さじ1',
+            '砂糖 小さじ1',
+            'サラダ油 小さじ1'
+          ],
+          step1: 'フライパンに油を熱し、ぶりを中火で片面3分ずつこんがり焼き、余分な脂をペーパーで拭き取る。',
+          step2: '混ぜた醤油・みりん・酒・砂糖を加え、スプーンでタレをかけながら照りが出るまで煮絡める。',
+          tip: '焼く前にキッチンペーパーでぶりの表面の水分を軽く拭くと臭みが消えます。',
+          packName: PACK_STARTER
+        },
+
+        // --- 卵・豆腐・惣菜（6品） ---
+        {
+          id: 'starter-egg-01',
+          name: '温玉納豆キムチの爆速ねばねば丼',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'limit',
+          mood: 'warm',
+          washLevel: '丼ぶり1つ（包丁・火気なし）',
+          sideDish: '即席わかめスープ',
+          ingredients: [
+            '納豆 1パック',
+            '白菜キムチ 50g',
+            '市販の温泉卵 1個',
+            'ごま油 小さじ1',
+            '温かいご飯 1杯分'
+          ],
+          step1: '納豆に付属のタレを入れて混ぜ、キムチとごま油を軽く和える。',
+          step2: '温かいご飯にのせ、中央に温泉卵を落とす。',
+          tip: '帰宅後90秒で食べられる最強の救済メニュー。栄養バランスも優秀です。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-egg-02',
+          name: '豆腐とツナのレンジスンドゥブ風',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'limit',
+          mood: 'warm',
+          washLevel: '深めの耐熱器1つ（包丁なし）',
+          sideDish: 'ご飯、韓国のり',
+          ingredients: [
+            '絹ごし豆腐 150g（小パック1個）',
+            'ツナ缶 1/2缶',
+            '白菜キムチ 50g',
+            '鶏ガラスープの素 小さじ1',
+            '水 100ml',
+            '卵 1個'
+          ],
+          step1: '深めの耐熱器に水・鶏ガラスープの素・ツナ・キムチを入れ、豆腐をスプーンですくい入れる。',
+          step2: '卵を割り入れて黄身に爪楊枝で1ヶ所穴を開け、ふんわりラップをして600Wで3分半加熱する。',
+          tip: '黄身に穴を開けておくとレンジ加熱時の破裂を防げます。器ごと食卓へ出せます。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-egg-03',
+          name: '冷奴の薬味たっぷりごま油がけ',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'limit',
+          mood: 'light',
+          washLevel: 'お皿1枚（包丁・火気なし）',
+          sideDish: 'スーパーの惣菜1品、おにぎり',
+          ingredients: [
+            '絹ごし豆腐 1丁（または3連パック2個）',
+            '市販の刻みねぎ 大さじ2',
+            'かつお節 1パック',
+            '塩昆布 ひとつまみ',
+            'ごま油 小さじ2',
+            '醤油 少々'
+          ],
+          step1: '水気を軽く切った豆腐を器に盛り、刻みねぎ・かつお節・塩昆布をたっぷりのせる。',
+          step2: 'ごま油と醤油を回しかけていただく。',
+          tip: '塩昆布とごま油を足すだけで、いつもの冷奴が一気に満足感のあるおかずに変わります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-egg-04',
+          name: 'ふわとろニラ玉の中華あんかけ',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'quick',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: '餃子（冷凍・チルド）',
+          ingredients: [
+            '卵 3個',
+            'ニラ（キッチンバサミで3cm幅に切る） 1/2束',
+            '鶏ガラスープの素 小さじ1',
+            '醤油 小さじ1',
+            '水 80ml',
+            '片栗粉 小さじ1',
+            'ごま油 大さじ1'
+          ],
+          step1: 'ごま油を熱したフライパンでニラと溶き卵をサッと半熟に炒め、一度お皿に取り出す。',
+          step2: '同じフライパンに水・鶏ガラスープの素・醤油・片栗粉をよく混ぜて入れ、中火でとろみがつくまで混ぜて卵にかける。',
+          tip: '卵は半熟のうちに取り出すことで、余熱でちょうどよいふわふわ感になります。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-egg-05',
+          name: '厚揚げと小松菜の味噌炒め',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'quick',
+          mood: 'hearty',
+          washLevel: 'フライパン1つ（包丁なし）',
+          sideDish: '卵スープ',
+          ingredients: [
+            '厚揚げ（一口大カット済みタイプ） 1パック',
+            '小松菜（キッチンバサミで切る） 2株',
+            '味噌 大さじ1',
+            'みりん 大さじ1',
+            '砂糖 小さじ1',
+            'ごま油 小さじ2'
+          ],
+          step1: 'フライパンにごま油を熱し、厚揚げと小松菜を中火で3分ほど炒める。',
+          step2: 'あらかじめ混ぜておいた味噌・みりん・砂糖を回し入れ、全体に絡める。',
+          tip: '厚揚げは水切り不要でボリューム満点。お肉が冷蔵庫にない日の強い味方です。',
+          packName: PACK_STARTER
+        },
+        {
+          id: 'starter-egg-06',
+          name: '絹ごし豆腐の和風あんかけ温奴',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'normal',
+          mood: 'light',
+          washLevel: '小鍋1つ（包丁なし）',
+          sideDish: '焼き魚（惣菜）、ご飯',
+          ingredients: [
+            '絹ごし豆腐 1丁',
+            'めんつゆ（3倍濃縮） 大さじ2',
+            '水 120ml',
+            '片栗粉 小さじ1.5',
+            'チューブしょうが 2cm',
+            '刻みねぎ 適量'
+          ],
+          step1: '豆腐は耐熱皿にのせて600Wで2分温め、出てきた水気を捨てる。',
+          step2: '小鍋に水・めんつゆ・片栗粉・しょうがを入れてよく混ぜてから中火にかけ、とろみがついたら豆腐にかけてねぎを散らす。',
+          tip: '胃腸が疲れている夜にぴったりの優しい一品です。',
+          packName: PACK_STARTER
+        }
+      ];
+
+      // お試し追加パック（惣菜アレンジ3品）のサンプルJSON
+      const SAMPLE_ADDON_PACK = [
+        {
+          id: 'souzai-pack-01',
+          name: 'スーパーの唐揚げdeねぎ塩油淋鶏風',
+          ingredient: '鶏肉',
+          time: 'limit',
+          mood: 'hearty',
+          washLevel: '耐熱皿1枚（包丁なし）',
+          sideDish: '市販の千切りキャベツ',
+          ingredients: [
+            'スーパーの惣菜唐揚げ 4〜5個',
+            '市販の刻みねぎ 大さじ3',
+            'ぽん酢 大さじ2',
+            'ごま油 小さじ1',
+            '砂糖 小さじ1/2',
+            'チューブしょうが 1cm'
+          ],
+          step1: '惣菜の唐揚げを耐熱皿にのせ、ラップなしで600W・1分（またはトースターで3分）温め直す。',
+          step2: '刻みねぎ・ぽん酢・ごま油・砂糖・しょうがを混ぜたタレを熱々の唐揚げにたっぷりかける。',
+          tip: '千切りキャベツを皿に敷いてから唐揚げをのせると、タレがドレッシング代わりになって一石二鳥です。',
+          packName: '惣菜アレンジお試しパック'
+        },
+        {
+          id: 'souzai-pack-02',
+          name: '惣菜コロッケのとろ玉とじ丼',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'quick',
+          mood: 'warm',
+          washLevel: '小さめフライパン1つ（包丁なし）',
+          sideDish: '即席お吸い物',
+          ingredients: [
+            'スーパーの惣菜コロッケ 2個',
+            '卵 2個',
+            'めんつゆ（3倍濃縮） 大さじ2',
+            '水 70ml',
+            '温かいご飯 1杯分',
+            '刻みねぎ（お好み） 適量'
+          ],
+          step1: '小さめフライパンに水とめんつゆを沸かし、惣菜コロッケを入れて中火で1分ほど煮る。',
+          step2: '溶き卵を回し入れて蓋をし、半熟のうちに火を止めて温かいご飯にスライドさせてのせる。',
+          tip: 'じゃがいもの甘みとめんつゆが驚くほど合います。カツ丼より安く軽く仕上がる隠れ名作です。',
+          packName: '惣菜アレンジお試しパック'
+        },
+        {
+          id: 'souzai-pack-03',
+          name: '市販ポテサラの焼きチーズグラタン風',
+          ingredient: '卵・豆腐・惣菜',
+          time: 'limit',
+          mood: 'hearty',
+          washLevel: 'グラタン皿1枚（包丁なし）',
+          sideDish: 'ミニトマト',
+          ingredients: [
+            '市販のポテトサラダ 1パック（約150g）',
+            'ピザ用チーズ たっぷり',
+            'ウインナー（またはハム・ツナ） 2本',
+            '粗挽き黒こしょう 適量'
+          ],
+          step1: '耐熱皿にポテトサラダを広げ、ハサミで切ったウインナー（またはツナ）とピザ用チーズをのせる。',
+          step2: 'オーブントースターでチーズにこんがり焼き色がつくまで5分ほど焼き、黒こしょうを振る。',
+          tip: 'トースターがない場合は600Wのレンジで2分加熱してチーズを溶かすだけでも十分美味しくなります。',
+          packName: '惣菜アレンジお試しパック'
+        }
+      ];
+
+      // =========================================================================
+      // アプリ状態管理
+      // =========================================================================
+      const state = {
+        activeTab: 'decide', // 'decide' | 'history' | 'manage' | 'packs'
+        theme: 'light',
+        recipes: [],
+        history: [],
+
+        // 3タップ決定フローの状態
+        decideStep: 1, // 1 | 2 | 3 | 'result'
+        selection: {
+          ingredient: null,
+          time: null,
+          mood: null,
+        },
+        currentResult: null,       // 現在表示中のレシピオブジェクト
+        currentNotice: '',         // フォールバック緩和メッセージ
+        currentAntiDupNotice: '',  // かぶり除外すべて該当時のメッセージ
+        shownIdsInSession: new Set(),
+        checkedIngredients: new Set(), // 結果カードの買い足しチェック
+        decidedThisResult: false,  // 今表示している結果で「決定」を押したか
+
+        // メニュー管理タブのフィルタ
+        manageSearch: '',
+        managePackFilter: 'all', // 'all' | 'starter' | 'my' | 'addon'
+
+        // パックタブの復元モード
+        restoreMode: 'merge', // 'merge' | 'overwrite'
+        packImportStatus: null, // { type: 'success'|'error', text: string }
+
+        // モーダル詳細表示用のチェック状態
+        modalRecipe: null,
+        modalCheckedIngredients: new Set(),
+      };
+
+      // =========================================================================
+      // ユーティリティ関数
+      // =========================================================================
+
+      /** HTMLエスケープ（XSS防止） */
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /** ユニークID生成 */
+      function generateId(prefix = 'rec') {
+        return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      /** 日時フォーマット（例: 11/29 (日) 21:49） */
+      function formatDateTime(isoString) {
+        try {
+          const d = new Date(isoString);
+          if (isNaN(d.getTime())) return '';
+          const days = ['日', '月', '火', '水', '木', '金', '土'];
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const w = days[d.getDay()];
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          return `${m}/${day} (${w}) ${hh}:${mm}`;
+        } catch (e) {
+          return '';
+        }
+      }
+
+      /** iFrame・モバイル両対応のクリップボードコピー（execCommand使用） */
+      function copyTextToClipboard(text) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-9999px';
+          textarea.style.left = '-9999px';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+
+          textarea.focus();
+          textarea.select();
+          textarea.setSelectionRange(0, text.length);
+
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          return ok;
+        } catch (err) {
+          console.error('Copy failed:', err);
+          return false;
+        }
+      }
+
+      /** トースト通知表示 */
+      function showToast(message, tone = 'default') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const toneClasses =
+          tone === 'success'
+            ? 'bg-ink-light dark:bg-ink-dark text-paper-light dark:text-paper-dark border-ink-light dark:border-ink-dark'
+            : tone === 'error'
+            ? 'bg-vermilion text-white border-vermilion'
+            : 'bg-paper-light dark:bg-tint-dark text-ink-light dark:text-ink-dark border-rule-light dark:border-rule-dark';
+
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg border text-xs font-medium shadow-md transition-all duration-200 animate-step text-center ${toneClasses}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-4px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2500);
+      }
+
+      /** カスタム確認モーダル（alert/confirm代替） */
+      let confirmCallback = null;
+      function showConfirm({ title, message, confirmText = '実行する', danger = false, onConfirm }) {
+        const modal = document.getElementById('confirm-modal');
+        const titleEl = document.getElementById('confirm-title');
+        const msgEl = document.getElementById('confirm-message');
+        const okBtn = document.getElementById('confirm-ok');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = confirmText;
+
+        if (danger) {
+          okBtn.className = 'flex-1 py-2.5 rounded-lg bg-vermilion hover:bg-vermilion-hover text-white text-xs font-semibold transition active:opacity-80';
+        } else {
+          okBtn.className = 'flex-1 py-2.5 rounded-lg bg-ink-light dark:bg-ink-dark text-paper-light dark:text-paper-dark text-xs font-semibold transition active:opacity-80';
+        }
+
+        confirmCallback = onConfirm;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      // =========================================================================
+      // ストレージ永続化（try/catch保護付き）
+      // =========================================================================
+      function loadData() {
+        // テーマ読込（デフォルトは昼間モード＝light）
+        try {
+          const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+          state.theme = savedTheme === 'dark' ? 'dark' : 'light';
+        } catch (e) {
+          state.theme = 'light';
+        }
+        applyTheme(state.theme, false);
+
+        // レシピ読込
+        try {
+          const rawRecipes = localStorage.getItem(STORAGE_KEYS.RECIPES);
+          if (rawRecipes) {
+            const parsed = JSON.parse(rawRecipes);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.recipes = parsed;
+            } else {
+              state.recipes = structuredCloneSafe(STARTER_RECIPES);
+              saveRecipes();
+            }
+          } else {
+            state.recipes = structuredCloneSafe(STARTER_RECIPES);
+            saveRecipes();
+          }
+        } catch (e) {
+          console.error('Failed to load recipes:', e);
+          state.recipes = structuredCloneSafe(STARTER_RECIPES);
+        }
+
+        // 履歴読込
+        try {
+          const rawHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+          if (rawHistory) {
+            const parsed = JSON.parse(rawHistory);
+            state.history = Array.isArray(parsed) ? parsed : [];
+          } else {
+            state.history = [];
+          }
+        } catch (e) {
+          console.error('Failed to load history:', e);
+          state.history = [];
+        }
+      }
+
+      function structuredCloneSafe(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function saveRecipes() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.RECIPES, JSON.stringify(state.recipes));
+        } catch (e) {
+          showToast('保存領域の容量エラーが発生しました', 'error');
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+        } catch (e) {
+          showToast('履歴の保存に失敗しました', 'error');
+        }
+      }
+
+      function applyTheme(theme, persist = true) {
+        state.theme = theme;
+        const htmlEl = document.documentElement;
+        const metaTheme = document.getElementById('meta-theme-color');
+        const iconEl = document.getElementById('theme-icon');
+
+        if (theme === 'dark') {
+          htmlEl.classList.add('dark');
+          if (metaTheme) metaTheme.setAttribute('content', '#141312');
+          if (iconEl) {
+            iconEl.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+          }
+        } else {
+          htmlEl.classList.remove('dark');
+          if (metaTheme) metaTheme.setAttribute('content', '#faf7f2');
+          if (iconEl) {
+            iconEl.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+          }
+        }
+
+        if (persist) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.THEME, theme);
+          } catch (e) {
+            // ストレージ無効環境でも継続
+          }
+        }
+      }
+
+      // =========================================================================
+      // 献立抽選エンジン（自動フォールバック＆直近5件かぶり防止）
+      // =========================================================================
+
+      /** 直近5件の履歴に含まれるレシピIDの集合を返す */
+      function getRecentExcludedIds() {
+        const recentEntries = state.history.slice(0, RECENT_EXCLUDE_COUNT);
+        return new Set(recentEntries.map((h) => h.recipeId));
+      }
+
+      /**
+       * 指定条件に対して優先度順にフォールバック候補リスト（ティア）を構築する
+       * 緩和順：完全一致 -> 気分を緩和 -> 気力・時間を緩和 -> 時間と気分を緩和 -> 食材を緩和 -> 全レシピ
+       */
+      function buildFallbackTiers(ingredient, time, mood) {
+        const all = state.recipes;
+        const tiers = [];
+
+        const matchIng = (r) => !ingredient || ingredient === 'おまかせ' || r.ingredient === ingredient;
+        const matchTime = (r) => !time || time === 'any' || r.time === time;
+        const matchMood = (r) => !mood || mood === 'any' || r.mood === mood;
+
+        // Tier 0: 完全一致
+        tiers.push({
+          candidates: all.filter((r) => matchIng(r) && matchTime(r) && matchMood(r)),
+          notice: '',
+        });
+
+        // Tier 1: 「気分」を緩和
+        if (mood && mood !== 'any') {
+          tiers.push({
+            candidates: all.filter((r) => matchIng(r) && matchTime(r)),
+            notice: '完全一致がなかったため「気分」の条件を緩めて提案しました',
+          });
+        }
+
+        // Tier 2: 「気力・時間」を緩和
+        if (time && time !== 'any') {
+          tiers.push({
+            candidates: all.filter((r) => matchIng(r) && matchMood(r)),
+            notice: '完全一致がなかったため「気力・時間」の条件を緩めて提案しました',
+          });
+        }
+
+        // Tier 3: 「気力・時間」と「気分」を緩和（食材のみ維持）
+        if (ingredient && ingredient !== 'おまかせ') {
+          tiers.push({
+            candidates: all.filter((r) => matchIng(r)),
+            notice: '完全一致がなかったため「気力・時間・気分」の条件を緩めて提案しました',
+          });
+        }
+
+        // Tier 4: 「メイン食材」を緩和（時間のみ維持）
+        if (time && time !== 'any') {
+          tiers.push({
+            candidates: all.filter((r) => matchTime(r)),
+            notice: '該当食材のメニューが少なかったため「メイン食材」の条件を緩めて提案しました',
+          });
+        }
+
+        // Tier 5: 全メニュー
+        tiers.push({
+          candidates: all,
+          notice: '条件に合うメニューが見つからなかったため全メニューから提案しました',
+        });
+
+        return tiers.filter((t) => t.candidates.length > 0);
+      }
+
+      /**
+       * 抽選実行
+       * @param {boolean} isRedraw - 「別の候補を見る」による引き直しかどうか
+       */
+      function pickRecipe(isRedraw = false) {
+        if (state.recipes.length === 0) {
+          showToast('メニューが1件も登録されていません', 'error');
+          return;
+        }
+
+        if (!isRedraw) {
+          state.shownIdsInSession = new Set();
+        }
+
+        const { ingredient, time, mood } = state.selection;
+        const tiers = buildFallbackTiers(ingredient, time, mood);
+        const recentIds = getRecentExcludedIds();
+        const currentId = state.currentResult ? state.currentResult.id : null;
+
+        let chosen = null;
+        let usedNotice = '';
+        let antiDupNotice = '';
+
+        // まずは最も条件に近いティアから、直近5件除外＆セッション未表示の候補を探す
+        for (let i = 0; i < tiers.length; i++) {
+          const tier = tiers[i];
+          const freshUnshown = tier.candidates.filter(
+            (r) => !recentIds.has(r.id) && !state.shownIdsInSession.has(r.id)
+          );
+
+          if (freshUnshown.length > 0) {
+            chosen = freshUnshown[Math.floor(Math.random() * freshUnshown.length)];
+            usedNotice = tier.notice;
+            break;
+          }
+
+          // 初回表示で、このティアに候補はあるがすべて直近5件に含まれる場合
+          if (!isRedraw && tier.candidates.length > 0) {
+            const unshownAny = tier.candidates.filter((r) => !state.shownIdsInSession.has(r.id));
+            if (unshownAny.length > 0) {
+              chosen = unshownAny[Math.floor(Math.random() * unshownAny.length)];
+              usedNotice = tier.notice;
+              antiDupNotice = '条件に合う候補がすべて直近5回の履歴に含まれるため再表示しています';
+              break;
+            }
+          }
+
+          // 引き直し時：このティアに現在の1品以外にも候補があるなら、セッション履歴をリセットして再抽選
+          if (isRedraw) {
+            const freshOther = tier.candidates.filter(
+              (r) => !recentIds.has(r.id) && r.id !== currentId
+            );
+            if (freshOther.length > 0) {
+              state.shownIdsInSession = new Set(currentId ? [currentId] : []);
+              chosen = freshOther[Math.floor(Math.random() * freshOther.length)];
+              usedNotice = tier.notice;
+              break;
+            }
+
+            if (i === tiers.length - 1) {
+              const anyOther = tier.candidates.filter((r) => r.id !== currentId);
+              if (anyOther.length > 0) {
+                chosen = anyOther[Math.floor(Math.random() * anyOther.length)];
+                usedNotice = tier.notice;
+                if (recentIds.has(chosen.id)) {
+                  antiDupNotice = '他候補が直近5回の履歴に含まれるため再表示しています';
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        // 万が一レシピが1件しかない等の極端なフォールバック
+        if (!chosen) {
+          chosen = tiers[0].candidates[0];
+          usedNotice = tiers[0].notice;
+        }
+
+        state.currentResult = chosen;
+        state.currentNotice = usedNotice;
+        state.currentAntiDupNotice = antiDupNotice;
+        state.shownIdsInSession.add(chosen.id);
+        state.checkedIngredients = new Set();
+        state.decidedThisResult = false;
+        state.decideStep = 'result';
+
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /** 「限界ボタン（1タップ即決）」のショートカット処理 */
+      function triggerLimitShortcut() {
+        state.selection = {
+          ingredient: 'おまかせ',
+          time: 'limit',
+          mood: 'any',
+        };
+        pickRecipe(false);
+        showToast('限界5分メニューから即決しました');
+      }
+
+      // =========================================================================
+      // 買い足しメモコピー＆履歴登録
+      // =========================================================================
+
+      /**
+       * 材料チェックリストから買い足しテキストを生成してコピー
+       * チェックが0件の場合は確認モーダルで全材料コピーを提案
+       */
+      function handleCopyShoppingList(recipe, checkedSet) {
+        if (!recipe || !Array.isArray(recipe.ingredients)) return;
+
+        const selectedItems = recipe.ingredients.filter((_, idx) => checkedSet.has(idx));
+
+        const doCopy = (items, isAll) => {
+          const lines = [`【今夜の買い足し】${recipe.name}`];
+          items.forEach((item) => lines.push(`・${item}`));
+          const text = lines.join('\n');
+          const ok = copyTextToClipboard(text);
+          if (ok) {
+            showToast(
+              isAll
+                ? `全材料（${items.length}点）をコピーしました`
+                : `買い足しリスト（${items.length}点）をコピーしました`,
+              'success'
+            );
+          } else {
+            showToast('コピーに失敗しました。手動で選択してください', 'error');
+          }
+        };
+
+        if (selectedItems.length > 0) {
+          doCopy(selectedItems, false);
+        } else {
+          showConfirm({
+            title: '全材料をコピーしますか？',
+            message: '買うものにチェックが入っていません。このメニューのすべての材料を買い足しリストとしてコピーしますか？',
+            confirmText: '全材料をコピー',
+            onConfirm: () => doCopy(recipe.ingredients, true),
+          });
+        }
+      }
+
+      /** 「今夜はこれに決定！」で履歴に保存 */
+      function recordDecision(recipe) {
+        if (!recipe) return;
+        const entry = {
+          historyId: generateId('his'),
+          recipeId: recipe.id,
+          decidedAt: new Date().toISOString(),
+          snapshot: structuredCloneSafe(recipe),
+        };
+        state.history.unshift(entry);
+        // 履歴は最大100件保持
+        if (state.history.length > 100) {
+          state.history = state.history.slice(0, 100);
+        }
+        saveHistory();
+        state.decidedThisResult = true;
+        render();
+        showToast(`「${recipe.name}」に決定！履歴に記録しました`, 'success');
+      }
+
+      // =========================================================================
+      // レンダリング関数（タブ別）
+      // =========================================================================
+
+      function render() {
+        updateNavStyles();
+        const main = document.getElementById('app-main');
+        if (!main) return;
+
+        if (state.activeTab === 'decide') {
+          main.innerHTML = renderDecideTab();
+          bindDecideEvents();
+        } else if (state.activeTab === 'history') {
+          main.innerHTML = renderHistoryTab();
+          bindHistoryEvents();
+        } else if (state.activeTab === 'manage') {
+          main.innerHTML = renderManageTab();
+          bindManageEvents();
+        } else if (state.activeTab === 'packs') {
+          main.innerHTML = renderPacksTab();
+          bindPacksEvents();
+        }
+      }
+
+      function updateNavStyles() {
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          const existingIndicator = btn.querySelector('.nav-indicator');
+          if (existingIndicator) existingIndicator.remove();
+
+          if (isActive) {
+            btn.className = 'nav-btn relative flex flex-col items-center justify-center pt-2.5 pb-1.5 rounded-lg text-ink-light dark:text-ink-dark font-semibold transition active:opacity-60';
+            const line = document.createElement('span');
+            line.className = 'nav-indicator absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2px] rounded-full bg-vermilion dark:bg-vermilion-dark';
+            btn.appendChild(line);
+          } else {
+            btn.className = 'nav-btn relative flex flex-col items-center justify-center pt-2.5 pb-1.5 rounded-lg text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark transition active:opacity-60';
+          }
+        });
+      }
+
+      // -------------------------------------------------------------------------
+      // タブ1：決める（イラスト付き品書きスタイル＋くすみ紫の目立つ限界ボタン）
+      // -------------------------------------------------------------------------
+      function renderDecideTab() {
+        if (state.decideStep === 'result' && state.currentResult) {
+          return renderResultCard(state.currentResult);
+        }
+
+        const step = state.decideStep;
+        const recentCount = Math.min(state.history.length, RECENT_EXCLUDE_COUNT);
+
+        // 選択済み条件をさりげないテキストパンくずで表示
+        const selectedLabels = [];
+        if (state.selection.ingredient) {
+          selectedLabels.push(state.selection.ingredient);
+        }
+        if (state.selection.time) {
+          const tObj = TIME_OPTIONS.find((o) => o.value === state.selection.time);
+          if (tObj) selectedLabels.push(tObj.label);
+        }
+
+        let questionTitle = '';
+        let questionDesc = '';
+        let optionsHtml = '';
+
+        if (step === 1) {
+          questionTitle = '今夜のメイン食材は？';
+          questionDesc = '冷蔵庫にあるもの、帰りに買いたいものをひとつ。';
+          optionsHtml = `
+            <div class="border-y border-rule-light dark:border-rule-dark grid grid-cols-2">
+              ${INGREDIENT_OPTIONS.map((opt, idx) => {
+                const isRightCol = idx % 2 === 1;
+                const isLastRow = idx >= INGREDIENT_OPTIONS.length - 2;
+                return `
+                  <button type="button" data-pick-step="1" data-value="${escapeHtml(opt.value)}"
+                    class="pick-option-btn text-left py-4 px-3 rounded-md hover:bg-tint-light/70 dark:hover:bg-tint-dark active:bg-tint-light dark:active:bg-tint-dark transition flex flex-col gap-2.5 min-h-[108px] ${
+                      isRightCol ? 'border-l border-rule-light dark:border-rule-dark pl-4' : 'pr-3.5'
+                    } ${!isLastRow ? 'border-b border-rule-light dark:border-rule-dark' : ''}">
+                    <div class="flex items-center justify-between gap-2">
+                      ${getIngredientIcon(opt.value, 'w-9 h-9')}
+                      <svg class="w-3.5 h-3.5 text-muted-light/50 dark:text-muted-dark/50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </div>
+                    <div class="space-y-0.5">
+                      <div class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">${escapeHtml(opt.label)}</div>
+                      <div class="text-[11px] text-muted-light dark:text-muted-dark leading-snug">${escapeHtml(opt.sub)}</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (step === 2) {
+          questionTitle = '今の気力と時間は？';
+          questionDesc = '無理のないところを選んでください。';
+          optionsHtml = `
+            <div class="border-y border-rule-light dark:border-rule-dark divide-y divide-rule-light dark:divide-rule-dark">
+              ${TIME_OPTIONS.map((opt) => `
+                <button type="button" data-pick-step="2" data-value="${escapeHtml(opt.value)}"
+                  class="pick-option-btn w-full text-left py-3.5 px-1.5 rounded-md hover:bg-tint-light/70 dark:hover:bg-tint-dark active:bg-tint-light dark:active:bg-tint-dark transition flex items-center justify-between gap-3.5">
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    ${getTimeIcon(opt.value)}
+                    <div class="space-y-0.5 min-w-0">
+                      <div class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">${escapeHtml(opt.label)}</div>
+                      <div class="text-xs text-muted-light dark:text-muted-dark">${escapeHtml(opt.sub)}</div>
+                    </div>
+                  </div>
+                  <svg class="w-4 h-4 text-muted-light dark:text-muted-dark shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          questionTitle = '今夜の気分は？';
+          questionDesc = '選んだらすぐ、ひと皿に決まります。';
+          optionsHtml = `
+            <div class="border-y border-rule-light dark:border-rule-dark divide-y divide-rule-light dark:divide-rule-dark">
+              ${MOOD_OPTIONS.map((opt) => `
+                <button type="button" data-pick-step="3" data-value="${escapeHtml(opt.value)}"
+                  class="pick-option-btn w-full text-left py-3.5 px-1.5 rounded-md hover:bg-tint-light/70 dark:hover:bg-tint-dark active:bg-tint-light dark:active:bg-tint-dark transition flex items-center justify-between gap-3.5">
+                  <div class="flex items-center gap-3.5 min-w-0">
+                    ${getMoodIcon(opt.value)}
+                    <div class="space-y-0.5 min-w-0">
+                      <div class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">${escapeHtml(opt.label)}</div>
+                      <div class="text-xs text-muted-light dark:text-muted-dark">${escapeHtml(opt.sub)}</div>
+                    </div>
+                  </div>
+                  <svg class="w-4 h-4 text-vermilion dark:text-vermilion-dark shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="space-y-6 animate-step">
+            <!-- 限界5分1タップ即決：少し疲れたくすみ紫の帯ボタンで最上部にしっかり目立たせる -->
+            <button type="button" id="limit-shortcut-btn"
+              class="w-full p-3.5 rounded-xl bg-fatigue-bg hover:bg-fatigue-bgHover dark:bg-fatigue-darkBg dark:hover:bg-fatigue-darkBgHover border border-fatigue-border dark:border-fatigue-darkBorder border-l-4 border-l-fatigue-accent dark:border-l-fatigue-darkAccent transition active:scale-[0.99] flex items-center justify-between gap-3 text-left">
+              <div class="flex items-center gap-3 min-w-0">
+                ${getFatigueIllustration()}
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-serif text-[14.5px] font-semibold text-fatigue-ink dark:text-fatigue-darkInk">もう何も考えたくない…</span>
+                  </div>
+                  <div class="text-[11px] text-fatigue-muted dark:text-fatigue-darkMuted leading-snug">包丁なし・限界5分から1タップで即決</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1.5 rounded-lg bg-fatigue-accent dark:bg-fatigue-darkAccent text-white dark:text-[#1d1626] text-[11px] font-semibold tracking-wide shrink-0">
+                即決
+              </span>
+            </button>
+
+            <!-- 3ステップ進捗（温かみのあるテラコッタ色で現在位置を明示） -->
+            <div class="space-y-2">
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[1, 2, 3].map((n) => `
+                  <div class="h-[3px] rounded-full transition-colors duration-300 ${
+                    n <= step
+                      ? 'bg-vermilion dark:bg-vermilion-dark'
+                      : 'bg-rule-light dark:bg-rule-dark'
+                  }"></div>
+                `).join('')}
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-muted-light dark:text-muted-dark tabular-nums">
+                <span>ステップ ${step} / 3</span>
+                <span>全${state.recipes.length}品${recentCount > 0 ? ` ・ 直近${recentCount}件を除外` : ''}</span>
+              </div>
+            </div>
+
+            <!-- 選択済み条件と戻る導線 -->
+            ${step > 1 ? `
+              <div class="flex items-center justify-between gap-2 text-xs pb-2.5 border-b border-rule-light dark:border-rule-dark">
+                <div class="text-ink-light dark:text-ink-dark font-medium truncate">
+                  ${selectedLabels.map((l) => escapeHtml(l)).join('　／　')}
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <button type="button" id="step-back-btn" class="text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark py-1 rounded-md">戻る</button>
+                  <button type="button" id="step-reset-btn" class="text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark py-1 rounded-md">最初から</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- 質問タイトル -->
+            <div class="space-y-1">
+              <h2 class="font-serif text-[22px] font-semibold tracking-tight text-ink-light dark:text-ink-dark leading-snug">${questionTitle}</h2>
+              <p class="text-xs text-muted-light dark:text-muted-dark">${questionDesc}</p>
+            </div>
+
+            <!-- 選択肢（罫線＋イラストベース） -->
+            ${optionsHtml}
+          </div>
+        `;
+      }
+
+      /** 決定結果画面（外枠カードを排し、温かなレシピ帳ページ＋イラストアイコンで分かりやすく組版） */
+      function renderResultCard(recipe) {
+        const checkedCount = state.checkedIngredients.size;
+        const timeLabel = TIME_LABELS[recipe.time] || recipe.time;
+        const moodLabel = MOOD_LABELS[recipe.mood] || recipe.mood;
+
+        return `
+          <div class="space-y-7 animate-step">
+            <!-- 上部ナビゲーション -->
+            <div class="flex items-center justify-between text-xs text-muted-light dark:text-muted-dark">
+              <button type="button" id="result-back-step-btn" class="inline-flex items-center gap-1 hover:text-ink-light dark:hover:text-ink-dark py-1 rounded-md">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span>条件を戻す</span>
+              </button>
+              <button type="button" id="result-restart-btn" class="hover:text-ink-light dark:hover:text-ink-dark py-1 rounded-md">
+                最初から選び直す
+              </button>
+            </div>
+
+            <!-- フォールバック通知 / かぶり通知 -->
+            ${state.currentNotice || state.currentAntiDupNotice ? `
+              <div class="pl-3 py-1 border-l-2 border-vermilion/70 dark:border-vermilion-dark/70 space-y-1 text-[11px] text-muted-light dark:text-muted-dark leading-relaxed">
+                ${state.currentNotice ? `<p>${escapeHtml(state.currentNotice)}</p>` : ''}
+                ${state.currentAntiDupNotice ? `<p>${escapeHtml(state.currentAntiDupNotice)}</p>` : ''}
+              </div>
+            ` : ''}
+
+            <!-- 料理名と仕様欄（レシピ本組版＋食材イラスト） -->
+            <article class="space-y-7">
+              <header class="space-y-4">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    ${getIngredientIcon(recipe.ingredient, 'w-8 h-8')}
+                    <span class="text-xs font-medium text-vermilion dark:text-vermilion-dark tracking-wider">今夜のひと皿</span>
+                  </div>
+                  <span class="text-[11px] text-muted-light dark:text-muted-dark">${escapeHtml(recipe.packName || PACK_STARTER)}</span>
+                </div>
+
+                <h2 class="font-serif text-[24px] font-semibold leading-snug tracking-tight text-ink-light dark:text-ink-dark">
+                  ${escapeHtml(recipe.name)}
+                </h2>
+
+                <!-- 仕様メタ表（淡い生成り帯＋上下罫線で一目で分かりやすく） -->
+                <dl class="bg-tint-light/70 dark:bg-tint-dark/70 border-y border-rule-light dark:border-rule-dark px-3.5 py-3 space-y-2 text-xs rounded-sm">
+                  <div class="flex items-center justify-between gap-3">
+                    <dt class="inline-flex items-center gap-1.5 text-[11px] text-muted-light dark:text-muted-dark shrink-0">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 1.5"/></svg>
+                      <span>条件</span>
+                    </dt>
+                    <dd class="text-ink-light dark:text-ink-dark font-medium text-right">
+                      ${escapeHtml(recipe.ingredient)}　・　${escapeHtml(timeLabel)}　・　${escapeHtml(moodLabel)}
+                    </dd>
+                  </div>
+                  ${recipe.washLevel ? `
+                    <div class="flex items-center justify-between gap-3">
+                      <dt class="inline-flex items-center gap-1.5 text-[11px] text-muted-light dark:text-muted-dark shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5C12 3.5 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-4-5.5-10.5-5.5-10.5Z"/></svg>
+                        <span>洗い物</span>
+                      </dt>
+                      <dd class="text-ink-light dark:text-ink-dark text-right">${escapeHtml(recipe.washLevel)}</dd>
+                    </div>
+                  ` : ''}
+                  ${recipe.sideDish ? `
+                    <div class="flex items-center justify-between gap-3">
+                      <dt class="inline-flex items-center gap-1.5 text-[11px] text-muted-light dark:text-muted-dark shrink-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16a7 7 0 0 1-16 0Z"/><path d="M9 20h6"/></svg>
+                        <span>合う副菜</span>
+                      </dt>
+                      <dd class="text-ink-light dark:text-ink-dark text-right">${escapeHtml(recipe.sideDish)}</dd>
+                    </div>
+                  ` : ''}
+                </dl>
+              </header>
+
+              <!-- 材料セクション（罫線リスト） -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-serif text-sm font-semibold text-ink-light dark:text-ink-dark inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-vermilion dark:text-vermilion-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10h12l-1.2 9H7.2L6 10Z"/><path d="M9 10V7.5a3 3 0 0 1 6 0V10"/></svg>
+                    <span>材料</span>
+                  </h3>
+                  <span class="text-[11px] text-muted-light dark:text-muted-dark">
+                    ${checkedCount > 0 ? `<span class="text-vermilion dark:text-vermilion-dark font-medium">${checkedCount}点を選択中</span>` : '買い足すものをタップ'}
+                  </span>
+                </div>
+
+                <ul class="border-t border-rule-light dark:border-rule-dark divide-y divide-rule-light dark:divide-rule-dark">
+                  ${recipe.ingredients.map((ing, idx) => {
+                    const isChecked = state.checkedIngredients.has(idx);
+                    return `
+                      <li>
+                        <button type="button" data-ing-idx="${idx}"
+                          class="ing-toggle-btn w-full min-h-[44px] py-2.5 px-1.5 rounded-md text-left flex items-center justify-between gap-3 transition hover:bg-tint-light/60 dark:hover:bg-tint-dark/60 active:opacity-75">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 transition ${
+                              isChecked
+                                ? 'bg-vermilion dark:bg-vermilion-dark border-vermilion dark:border-vermilion-dark text-white'
+                                : 'border-muted-light/60 dark:border-muted-dark/60 bg-paper-light dark:bg-paper-dark'
+                            }">
+                              ${isChecked ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+                            </span>
+                            <span class="text-[13px] leading-snug break-words ${
+                              isChecked ? 'text-ink-light dark:text-ink-dark font-medium' : 'text-ink-light/90 dark:text-ink-dark/90'
+                            }">${escapeHtml(ing)}</span>
+                          </div>
+                          ${isChecked ? '<span class="text-[11px] font-semibold text-vermilion dark:text-vermilion-dark shrink-0">買う</span>' : ''}
+                        </button>
+                      </li>
+                    `;
+                  }).join('')}
+                </ul>
+
+                <div class="pt-1">
+                  <button type="button" id="copy-shopping-btn"
+                    class="w-full py-2.5 px-4 rounded-lg bg-tint-light/70 dark:bg-tint-dark/70 border border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-xs font-medium text-ink-light dark:text-ink-dark flex items-center justify-center gap-2 transition active:opacity-75">
+                    <svg class="w-3.5 h-3.5 text-muted-light dark:text-muted-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    <span>${checkedCount > 0 ? `買い足しリストをコピー（${checkedCount}点）` : '買い足しリストをコピー'}</span>
+                  </button>
+                </div>
+              </section>
+
+              <!-- 2ステップ作り方 -->
+              <section class="space-y-3.5 pt-3 border-t border-rule-light dark:border-rule-dark">
+                <h3 class="font-serif text-sm font-semibold text-ink-light dark:text-ink-dark inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-vermilion dark:text-vermilion-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="12" r="5.5"/><path d="M16 12h4.5"/></svg>
+                  <span>作り方（2ステップ）</span>
+                </h3>
+                <ol class="space-y-4">
+                  <li class="flex items-start gap-3.5">
+                    <span class="font-serif text-lg leading-none text-vermilion dark:text-vermilion-dark pt-0.5 tabular-nums shrink-0">01</span>
+                    <p class="text-[13.5px] text-ink-light/90 dark:text-ink-dark/90 leading-relaxed">${escapeHtml(recipe.step1)}</p>
+                  </li>
+                  <li class="flex items-start gap-3.5">
+                    <span class="font-serif text-lg leading-none text-vermilion dark:text-vermilion-dark pt-0.5 tabular-nums shrink-0">02</span>
+                    <p class="text-[13.5px] text-ink-light/90 dark:text-ink-dark/90 leading-relaxed">${escapeHtml(recipe.step2)}</p>
+                  </li>
+                </ol>
+              </section>
+
+              <!-- ひとことコツ（温かな生成り帯＋左罫線） -->
+              ${recipe.tip ? `
+                <aside class="bg-tint-light/70 dark:bg-tint-dark/70 pl-3.5 pr-3 py-3 border-l-2 border-vermilion/70 dark:border-vermilion-dark/70 rounded-r-md space-y-1">
+                  <div class="text-[11px] font-semibold text-ink-light dark:text-ink-dark inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-vermilion dark:text-vermilion-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.2 1.2 2.1h4.6c.1-.9.5-1.6 1.2-2.1A6 6 0 0 0 12 3Z"/></svg>
+                    <span>ひとことコツ</span>
+                  </div>
+                  <p class="text-xs text-ink-light/85 dark:text-ink-dark/85 leading-relaxed">${escapeHtml(recipe.tip)}</p>
+                </aside>
+              ` : ''}
+            </article>
+
+            <!-- 決定＆引き直しアクション -->
+            <div class="space-y-2.5 pt-3 border-t border-rule-light dark:border-rule-dark">
+              <button type="button" id="decide-confirm-btn" ${state.decidedThisResult ? 'disabled' : ''}
+                class="w-full py-3.5 px-5 rounded-lg font-semibold text-sm tracking-wide transition active:opacity-80 flex items-center justify-center gap-2 ${
+                  state.decidedThisResult
+                    ? 'bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-ink-light dark:text-ink-dark cursor-default'
+                    : 'bg-vermilion hover:bg-vermilion-hover text-white'
+                }">
+                ${state.decidedThisResult
+                  ? '<svg class="w-4 h-4 text-vermilion dark:text-vermilion-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>今夜の献立に記録しました</span>'
+                  : '<span>今夜はこれに決定する</span>'
+                }
+              </button>
+
+              <button type="button" id="redraw-btn"
+                class="w-full py-3 px-4 rounded-lg border border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-xs font-medium text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark flex items-center justify-center gap-2 transition active:opacity-75">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                <span>別の候補を引く</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindDecideEvents() {
+        const limitBtn = document.getElementById('limit-shortcut-btn');
+        if (limitBtn) {
+          limitBtn.addEventListener('click', triggerLimitShortcut);
+        }
+
+        document.querySelectorAll('.pick-option-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const step = Number(btn.dataset.pickStep);
+            const val = btn.dataset.value;
+            if (step === 1) {
+              state.selection.ingredient = val;
+              state.decideStep = 2;
+              render();
+            } else if (step === 2) {
+              state.selection.time = val;
+              state.decideStep = 3;
+              render();
+            } else if (step === 3) {
+              state.selection.mood = val;
+              pickRecipe(false);
+            }
+          });
+        });
+
+        const backBtn = document.getElementById('step-back-btn');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            if (state.decideStep === 2) {
+              state.selection.ingredient = null;
+              state.decideStep = 1;
+            } else if (state.decideStep === 3) {
+              state.selection.time = null;
+              state.decideStep = 2;
+            }
+            render();
+          });
+        }
+
+        const resetBtn = document.getElementById('step-reset-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', resetDecideFlow);
+        }
+
+        const resBackBtn = document.getElementById('result-back-step-btn');
+        if (resBackBtn) {
+          resBackBtn.addEventListener('click', () => {
+            state.decideStep = 3;
+            render();
+          });
+        }
+
+        const resRestartBtn = document.getElementById('result-restart-btn');
+        if (resRestartBtn) {
+          resRestartBtn.addEventListener('click', resetDecideFlow);
+        }
+
+        document.querySelectorAll('.ing-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.ingIdx);
+            if (state.checkedIngredients.has(idx)) {
+              state.checkedIngredients.delete(idx);
+            } else {
+              state.checkedIngredients.add(idx);
+            }
+            render();
+          });
+        });
+
+        const copyBtn = document.getElementById('copy-shopping-btn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', () => {
+            handleCopyShoppingList(state.currentResult, state.checkedIngredients);
+          });
+        }
+
+        const decideBtn = document.getElementById('decide-confirm-btn');
+        if (decideBtn) {
+          decideBtn.addEventListener('click', () => {
+            if (!state.decidedThisResult) {
+              recordDecision(state.currentResult);
+            }
+          });
+        }
+
+        const redrawBtn = document.getElementById('redraw-btn');
+        if (redrawBtn) {
+          redrawBtn.addEventListener('click', () => {
+            pickRecipe(true);
+          });
+        }
+      }
+
+      function resetDecideFlow() {
+        state.decideStep = 1;
+        state.selection = { ingredient: null, time: null, mood: null };
+        state.currentResult = null;
+        state.currentNotice = '';
+        state.currentAntiDupNotice = '';
+        state.shownIdsInSession = new Set();
+        state.checkedIngredients = new Set();
+        state.decidedThisResult = false;
+        render();
+      }
+
+      // -------------------------------------------------------------------------
+      // タブ2：履歴（フラットな罫線リスト）
+      // -------------------------------------------------------------------------
+      function renderHistoryTab() {
+        const hasHistory = state.history.length > 0;
+
+        return `
+          <div class="space-y-5 animate-step">
+            <div class="flex items-baseline justify-between gap-2">
+              <div>
+                <h2 class="font-serif text-lg font-semibold text-ink-light dark:text-ink-dark">これまでの記録</h2>
+                <p class="text-[11px] text-muted-light dark:text-muted-dark mt-1">直近${RECENT_EXCLUDE_COUNT}件は自動で提案から優先除外されます</p>
+              </div>
+              ${hasHistory ? `
+                <button type="button" id="clear-history-btn" class="text-xs text-muted-light dark:text-muted-dark hover:text-vermilion dark:hover:text-vermilion-dark py-1 px-2 rounded-md shrink-0">
+                  すべて消す
+                </button>
+              ` : ''}
+            </div>
+
+            ${!hasHistory ? `
+              <div class="py-16 border-y border-rule-light dark:border-rule-dark text-center space-y-1.5">
+                <p class="font-serif text-sm text-ink-light dark:text-ink-dark">まだ記録がありません</p>
+                <p class="text-xs text-muted-light dark:text-muted-dark leading-relaxed">「決める」で選んだメニューを確定すると、ここに並びます。</p>
+              </div>
+            ` : `
+              <div class="border-y border-rule-light dark:border-rule-dark divide-y divide-rule-light dark:divide-rule-dark">
+                ${state.history.map((item, idx) => {
+                  const isExcluded = idx < RECENT_EXCLUDE_COUNT;
+                  const liveRecipe = state.recipes.find((r) => r.id === item.recipeId) || item.snapshot;
+                  const name = liveRecipe ? liveRecipe.name : '削除されたメニュー';
+                  const ing = liveRecipe ? liveRecipe.ingredient : '';
+                  const timeLbl = liveRecipe ? (TIME_LABELS[liveRecipe.time] || '') : '';
+                  return `
+                    <div class="py-3.5 flex items-center justify-between gap-3">
+                      <button type="button" data-history-open="${escapeHtml(item.historyId)}" class="history-open-btn flex-1 text-left min-w-0 flex items-center gap-3 rounded-md py-0.5 active:opacity-70">
+                        ${getIngredientIcon(ing, 'w-9 h-9')}
+                        <div class="min-w-0 space-y-0.5">
+                          <div class="flex items-center gap-2 text-[11px] text-muted-light dark:text-muted-dark tabular-nums">
+                            <span>${escapeHtml(formatDateTime(item.decidedAt))}</span>
+                            ${isExcluded ? '<span class="inline-flex items-center gap-1 text-vermilion dark:text-vermilion-dark font-medium"><span class="w-1.5 h-1.5 rounded-full bg-vermilion dark:bg-vermilion-dark"></span>除外中</span>' : ''}
+                          </div>
+                          <div class="font-serif text-[14.5px] font-semibold text-ink-light dark:text-ink-dark truncate">${escapeHtml(name)}</div>
+                          <div class="text-[11px] text-muted-light dark:text-muted-dark">
+                            ${[ing, timeLbl].filter(Boolean).map(escapeHtml).join('　・　')}
+                          </div>
+                        </div>
+                      </button>
+
+                      <button type="button" data-history-del="${escapeHtml(item.historyId)}" aria-label="履歴を削除"
+                        class="history-del-btn p-2 -mr-2 rounded-lg text-muted-light dark:text-muted-dark hover:text-vermilion dark:hover:text-vermilion-dark transition shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function bindHistoryEvents() {
+        const clearBtn = document.getElementById('clear-history-btn');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            showConfirm({
+              title: '履歴をすべて削除しますか？',
+              message: '記録された献立履歴がすべて消去され、かぶり除外の対象もリセットされます。',
+              confirmText: 'すべて削除',
+              danger: true,
+              onConfirm: () => {
+                state.history = [];
+                saveHistory();
+                render();
+                showToast('履歴をすべて削除しました');
+              },
+            });
+          });
+        }
+
+        document.querySelectorAll('.history-open-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const hId = btn.dataset.historyOpen;
+            const entry = state.history.find((h) => h.historyId === hId);
+            if (!entry) return;
+            const recipe = state.recipes.find((r) => r.id === entry.recipeId) || entry.snapshot;
+            if (recipe) openDetailModal(recipe);
+          });
+        });
+
+        document.querySelectorAll('.history-del-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const hId = btn.dataset.historyDel;
+            state.history = state.history.filter((h) => h.historyId !== hId);
+            saveHistory();
+            render();
+            showToast('履歴を1件削除しました');
+          });
+        });
+      }
+
+      // -------------------------------------------------------------------------
+      // タブ3：メニュー管理（検索・フィルタ・追加/編集/削除・初期化）
+      // -------------------------------------------------------------------------
+      function getFilteredManageRecipes() {
+        const q = state.manageSearch.trim().toLowerCase();
+        return state.recipes.filter((r) => {
+          const pack = r.packName || PACK_STARTER;
+          if (state.managePackFilter === 'starter' && pack !== PACK_STARTER) return false;
+          if (state.managePackFilter === 'my' && pack !== PACK_MY_MENU) return false;
+          if (state.managePackFilter === 'addon' && (pack === PACK_STARTER || pack === PACK_MY_MENU)) return false;
+
+          if (!q) return true;
+          const haystack = [
+            r.name,
+            r.ingredient,
+            TIME_LABELS[r.time] || '',
+            MOOD_LABELS[r.mood] || '',
+            r.washLevel || '',
+            r.sideDish || '',
+            r.tip || '',
+            r.packName || '',
+            ...(Array.isArray(r.ingredients) ? r.ingredients : []),
+          ].join(' ').toLowerCase();
+
+          return haystack.includes(q);
+        });
+      }
+
+      function renderManageTab() {
+        const filtered = getFilteredManageRecipes();
+        const filterTabs = [
+          { key: 'all', label: 'すべて' },
+          { key: 'starter', label: '標準' },
+          { key: 'my', label: 'マイメニュー' },
+          { key: 'addon', label: '追加パック' },
+        ];
+
+        return `
+          <div class="space-y-5 animate-step">
+            <!-- ヘッダー＆新規追加 -->
+            <div class="flex items-baseline justify-between gap-2">
+              <div>
+                <h2 class="font-serif text-lg font-semibold text-ink-light dark:text-ink-dark">献立一覧</h2>
+                <p class="text-[11px] text-muted-light dark:text-muted-dark mt-1 tabular-nums">全${state.recipes.length}品のうち ${filtered.length}品を表示</p>
+              </div>
+              <button type="button" id="add-recipe-btn"
+                class="px-3 py-1.5 rounded-lg bg-ink-light dark:bg-ink-dark text-paper-light dark:text-paper-dark text-xs font-medium transition active:opacity-80 shrink-0">
+                ＋ 新規追加
+              </button>
+            </div>
+
+            <!-- ミニマルな検索バー -->
+            <div class="relative">
+              <svg class="w-4 h-4 text-muted-light dark:text-muted-dark absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="manage-search-input" type="search" value="${escapeHtml(state.manageSearch)}" placeholder="料理名・食材・コツで絞り込む"
+                class="w-full pl-9 pr-3 py-2.5 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-xs focus:outline-none focus:border-ink-light dark:focus:border-ink-dark" />
+            </div>
+
+            <!-- 下線スタイルのフィルタタブ（ピル廃止） -->
+            <div class="flex gap-5 border-b border-rule-light dark:border-rule-dark overflow-x-auto no-scrollbar">
+              ${filterTabs.map((t) => {
+                const active = state.managePackFilter === t.key;
+                return `
+                  <button type="button" data-pack-filter="${t.key}"
+                    class="pack-filter-btn pb-2.5 text-xs shrink-0 border-b-2 transition rounded-t-sm ${
+                      active
+                        ? 'border-ink-light dark:border-ink-dark text-ink-light dark:text-ink-dark font-semibold'
+                        : 'border-transparent text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark'
+                    }">
+                    ${escapeHtml(t.label)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- 罫線区切りのフラット一覧（食材イラスト付きで一目で判別可能） -->
+            ${filtered.length === 0 ? `
+              <div class="py-14 text-center space-y-1.5">
+                <p class="font-serif text-sm text-ink-light dark:text-ink-dark">該当するメニューがありません</p>
+                <p class="text-xs text-muted-light dark:text-muted-dark">キーワードや分類を変えてお試しください。</p>
+              </div>
+            ` : `
+              <div class="divide-y divide-rule-light dark:divide-rule-dark border-b border-rule-light dark:border-rule-dark">
+                ${filtered.map((r) => `
+                  <div class="py-3.5 flex items-center justify-between gap-2">
+                    <button type="button" data-view-recipe="${escapeHtml(r.id)}" class="view-recipe-btn text-left flex-1 min-w-0 flex items-center gap-3 rounded-md py-0.5 active:opacity-70">
+                      ${getIngredientIcon(r.ingredient, 'w-9 h-9')}
+                      <div class="min-w-0 space-y-0.5">
+                        <div class="font-serif text-[14.5px] font-semibold text-ink-light dark:text-ink-dark leading-snug">${escapeHtml(r.name)}</div>
+                        <div class="text-[11px] text-muted-light dark:text-muted-dark flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span>${escapeHtml(r.ingredient)}</span>
+                          <span>・</span>
+                          <span>${escapeHtml(TIME_LABELS[r.time] || r.time)}</span>
+                          <span>・</span>
+                          <span>${escapeHtml(MOOD_LABELS[r.mood] || r.mood)}</span>
+                          ${r.packName && r.packName !== PACK_STARTER ? `<span class="text-vermilion dark:text-vermilion-dark">（${escapeHtml(r.packName)}）</span>` : ''}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div class="flex items-center gap-0.5 shrink-0">
+                      <button type="button" data-edit-recipe="${escapeHtml(r.id)}" aria-label="編集"
+                        class="edit-recipe-btn p-2 rounded-lg text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                      </button>
+                      <button type="button" data-del-recipe="${escapeHtml(r.id)}" aria-label="削除"
+                        class="del-recipe-btn p-2 -mr-1.5 rounded-lg text-muted-light dark:text-muted-dark hover:text-vermilion dark:hover:text-vermilion-dark transition">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+
+            <!-- 初期状態リセット -->
+            <div class="pt-4 flex justify-center">
+              <button type="button" id="reset-recipes-btn"
+                class="text-[11px] text-muted-light dark:text-muted-dark hover:text-vermilion dark:hover:text-vermilion-dark px-3 py-2 rounded-lg transition underline underline-offset-4">
+                初期状態の30品に戻す
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindManageEvents() {
+        const addBtn = document.getElementById('add-recipe-btn');
+        if (addBtn) {
+          addBtn.addEventListener('click', () => openEditorModal(null));
+        }
+
+        const searchInput = document.getElementById('manage-search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            state.manageSearch = e.target.value;
+            const pos = e.target.selectionStart;
+            render();
+            const nextInput = document.getElementById('manage-search-input');
+            if (nextInput) {
+              nextInput.focus();
+              nextInput.setSelectionRange(pos, pos);
+            }
+          });
+        }
+
+        document.querySelectorAll('.pack-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.managePackFilter = btn.dataset.packFilter;
+            render();
+          });
+        });
+
+        document.querySelectorAll('.view-recipe-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const recipe = state.recipes.find((r) => r.id === btn.dataset.viewRecipe);
+            if (recipe) openDetailModal(recipe);
+          });
+        });
+
+        document.querySelectorAll('.edit-recipe-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const recipe = state.recipes.find((r) => r.id === btn.dataset.editRecipe);
+            if (recipe) openEditorModal(recipe);
+          });
+        });
+
+        document.querySelectorAll('.del-recipe-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const recipe = state.recipes.find((r) => r.id === btn.dataset.delRecipe);
+            if (!recipe) return;
+            showConfirm({
+              title: 'メニューを削除しますか？',
+              message: `「${recipe.name}」をリストから削除します。`,
+              confirmText: '削除する',
+              danger: true,
+              onConfirm: () => {
+                state.recipes = state.recipes.filter((r) => r.id !== recipe.id);
+                saveRecipes();
+                render();
+                showToast('メニューを削除しました');
+              },
+            });
+          });
+        });
+
+        const resetBtn = document.getElementById('reset-recipes-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            showConfirm({
+              title: '初期状態に戻しますか？',
+              message: '追加したマイメニューや追加パックを含め、メニュー一覧が初期の「無料スターター30品」に戻ります。（バックアップを取ってからの実行をおすすめします）',
+              confirmText: '初期状態に戻す',
+              danger: true,
+              onConfirm: () => {
+                state.recipes = structuredCloneSafe(STARTER_RECIPES);
+                saveRecipes();
+                resetDecideFlow();
+                state.activeTab = 'manage';
+                render();
+                showToast('無料スターター30品にリセットしました', 'success');
+              },
+            });
+          });
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // タブ4：パック取り込み＆バックアップ
+      // -------------------------------------------------------------------------
+      function getPackStats() {
+        const map = new Map();
+        state.recipes.forEach((r) => {
+          const pName = r.packName || PACK_STARTER;
+          map.set(pName, (map.get(pName) || 0) + 1);
+        });
+        return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
+      }
+
+      function renderPacksTab() {
+        const packStats = getPackStats();
+        const addonPacks = packStats.filter((p) => p.name !== PACK_STARTER && p.name !== PACK_MY_MENU);
+
+        return `
+          <div class="space-y-8 animate-step">
+            <div>
+              <h2 class="font-serif text-lg font-semibold text-ink-light dark:text-ink-dark">パック追加とデータ保存</h2>
+              <p class="text-[11px] text-muted-light dark:text-muted-dark mt-1">別売りのレシピパック取り込みや、機種変更用の書き出しを行えます</p>
+            </div>
+
+            <!-- 購入導線 -->
+            <section class="space-y-3 pt-5 border-t border-rule-light dark:border-rule-dark">
+              <div class="space-y-1">
+                <h3 class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">レシピパックを購入する</h3>
+                <p class="text-xs text-muted-light dark:text-muted-dark leading-relaxed">
+                  献立のバリエーションを増やせる追加レシピパックを販売しています。購入後に届くファイル（またはテキスト）を、下の取り込み欄から追加してください。
+                </p>
+              </div>
+              <a href="https://nao-point-lab.booth.pm/" target="_blank" rel="noopener"
+                class="block w-full py-3 rounded-lg border border-vermilion dark:border-vermilion-dark text-vermilion dark:text-vermilion-dark text-center text-xs font-semibold transition active:opacity-80">
+                販売ページ（BOOTH）を開く
+              </a>
+            </section>
+
+            <!-- 1. レシピパック貼り付け取り込み（カード囲みなし・余白と罫線で整理） -->
+            <section class="space-y-3 pt-5 border-t border-rule-light dark:border-rule-dark">
+              <div class="space-y-1">
+                <h3 class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">レシピパックを追加する</h3>
+                <p class="text-xs text-muted-light dark:text-muted-dark leading-relaxed">
+                  購入・配布されたパックは、ファイルを選ぶだけでも、JSONテキストの貼り付けでも追加できます。現在のメニューや履歴は残したまま追加されます。
+                </p>
+              </div>
+
+              <label class="block w-full py-3 px-4 rounded-lg border border-dashed border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-center text-xs font-medium text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark cursor-pointer transition">
+                <span>パックファイル（.json）を選択して追加</span>
+                <input id="pack-file-input" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+              </label>
+
+              <div class="flex justify-end">
+                <button type="button" id="fill-sample-pack-btn"
+                  class="text-[11px] font-medium text-vermilion dark:text-vermilion-dark hover:underline underline-offset-4 py-1 rounded-md">
+                  お試しパック（惣菜アレンジ3品）を入力してみる
+                </button>
+              </div>
+
+              <textarea id="pack-json-input" rows="5" placeholder='[{"name": "メニュー名", "ingredient": "鶏肉", "time": "limit", "mood": "hearty", ...}]'
+                class="w-full p-3 rounded-lg bg-tint-light dark:bg-tint-dark border border-rule-light dark:border-rule-dark text-xs font-mono leading-relaxed focus:outline-none focus:border-ink-light dark:focus:border-ink-dark"></textarea>
+
+              ${state.packImportStatus ? `
+                <div class="pl-3 border-l-2 text-xs leading-relaxed ${
+                  state.packImportStatus.type === 'success'
+                    ? 'border-ink-light dark:border-ink-dark text-ink-light dark:text-ink-dark'
+                    : 'border-vermilion dark:border-vermilion-dark text-vermilion dark:text-vermilion-dark'
+                }">
+                  ${escapeHtml(state.packImportStatus.text)}
+                </div>
+              ` : ''}
+
+              <button type="button" id="import-pack-btn"
+                class="w-full py-3 rounded-lg bg-ink-light dark:bg-ink-dark text-paper-light dark:text-paper-dark text-xs font-semibold transition active:opacity-80">
+                パックを追加する
+              </button>
+            </section>
+
+            <!-- 2. 導入済みパック一覧 -->
+            <section class="space-y-3 pt-6 border-t border-rule-light dark:border-rule-dark">
+              <h3 class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">入っているパック</h3>
+              <div class="border-y border-rule-light dark:border-rule-dark divide-y divide-rule-light dark:divide-rule-dark">
+                ${packStats.map((p) => {
+                  const isRemovable = p.name !== PACK_STARTER && p.name !== PACK_MY_MENU;
+                  return `
+                    <div class="py-3 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <span class="text-xs font-medium text-ink-light dark:text-ink-dark">${escapeHtml(p.name)}</span>
+                        <span class="text-[11px] text-muted-light dark:text-muted-dark ml-2 tabular-nums">${p.count}品</span>
+                      </div>
+                      ${isRemovable ? `
+                        <button type="button" data-del-pack="${escapeHtml(p.name)}"
+                          class="del-pack-btn px-2 py-1 rounded-md text-[11px] font-medium text-vermilion dark:text-vermilion-dark hover:underline underline-offset-4 shrink-0">
+                          削除
+                        </button>
+                      ` : `
+                        <span class="text-[11px] text-muted-light dark:text-muted-dark shrink-0">標準</span>
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              ${addonPacks.length === 0 ? `<p class="text-[11px] text-muted-light dark:text-muted-dark">追加パックはまだありません。上のリンクからお試しパックの動作を確認できます。</p>` : ''}
+            </section>
+
+            <!-- 3. データバックアップ＆復元 -->
+            <section class="space-y-4 pt-6 border-t border-rule-light dark:border-rule-dark">
+              <div class="space-y-1">
+                <h3 class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">バックアップと復元</h3>
+                <p class="text-xs text-muted-light dark:text-muted-dark leading-relaxed">
+                  キャッシュ削除や機種変更に備えて、全メニューと履歴をJSON形式で保存できます。
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="backup-copy-btn"
+                  class="py-2.5 px-3 rounded-lg border border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-xs font-medium text-ink-light dark:text-ink-dark transition active:opacity-75">
+                  JSONをコピー
+                </button>
+                <button type="button" id="backup-download-btn"
+                  class="py-2.5 px-3 rounded-lg border border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-xs font-medium text-ink-light dark:text-ink-dark transition active:opacity-75">
+                  ファイル保存
+                </button>
+              </div>
+
+              <div class="pt-3 space-y-2.5">
+                <div class="text-xs font-medium text-ink-light dark:text-ink-dark">ファイルから読み込む</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-restore-mode="merge"
+                    class="restore-mode-btn py-2 px-3 rounded-lg text-[11px] font-medium border transition ${
+                      state.restoreMode === 'merge'
+                        ? 'border-ink-light dark:border-ink-dark text-ink-light dark:text-ink-dark bg-tint-light dark:bg-tint-dark'
+                        : 'border-rule-light dark:border-rule-dark text-muted-light dark:text-muted-dark'
+                    }">
+                    追加マージ
+                  </button>
+                  <button type="button" data-restore-mode="overwrite"
+                    class="restore-mode-btn py-2 px-3 rounded-lg text-[11px] font-medium border transition ${
+                      state.restoreMode === 'overwrite'
+                        ? 'border-vermilion dark:border-vermilion-dark text-vermilion dark:text-vermilion-dark bg-tint-light dark:bg-tint-dark'
+                        : 'border-rule-light dark:border-rule-dark text-muted-light dark:text-muted-dark'
+                    }">
+                    完全上書き
+                  </button>
+                </div>
+
+                <label class="block w-full py-3 px-4 rounded-lg border border-dashed border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-center text-xs font-medium text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark cursor-pointer transition">
+                  <span>.jsonファイルを選択</span>
+                  <input id="restore-file-input" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      /** パック配列のバリデーション＆正規化＋重複チェックマージ */
+      function mergeRecipePack(rawInput, defaultPackName = '追加パック') {
+        let parsed;
+        try {
+          parsed = typeof rawInput === 'string' ? JSON.parse(rawInput) : rawInput;
+        } catch (e) {
+          return { ok: false, error: 'JSONの形式が正しくありません。カッコやカンマの抜けがないか確認してください。' };
+        }
+
+        // 配列単体 または { packName, recipes: [...] } の両方を許容
+        let list = null;
+        let containerPackName = defaultPackName;
+        if (Array.isArray(parsed)) {
+          list = parsed;
+        } else if (parsed && Array.isArray(parsed.recipes)) {
+          list = parsed.recipes;
+          if (typeof parsed.packName === 'string' && parsed.packName.trim()) {
+            containerPackName = parsed.packName.trim();
+          }
+        }
+
+        if (!list || list.length === 0) {
+          return { ok: false, error: '取り込み可能なレシピ配列が見つかりませんでした。' };
+        }
+
+        const validIngredients = new Set(['鶏肉', '豚肉', '牛肉', '魚・海鮮', '卵・豆腐・惣菜']);
+        const validTimes = new Set(['limit', 'quick', 'normal']);
+        const validMoods = new Set(['hearty', 'light', 'warm']);
+
+        const existingIds = new Set(state.recipes.map((r) => r.id));
+        const existingNames = new Set(state.recipes.map((r) => r.name.trim()));
+
+        let addedCount = 0;
+        let skippedDup = 0;
+        let invalidCount = 0;
+        const toAdd = [];
+
+        for (const item of list) {
+          if (!item || typeof item !== 'object') {
+            invalidCount++;
+            continue;
+          }
+          const name = typeof item.name === 'string' ? item.name.trim() : '';
+          const step1 = typeof item.step1 === 'string' ? item.step1.trim() : '';
+          const step2 = typeof item.step2 === 'string' ? item.step2.trim() : '';
+          const ingredients = Array.isArray(item.ingredients)
+            ? item.ingredients.map((x) => String(x).trim()).filter(Boolean)
+            : [];
+
+          if (!name || !step1 || !step2 || ingredients.length === 0) {
+            invalidCount++;
+            continue;
+          }
+
+          const candidateId = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : generateId('pack');
+          if (existingIds.has(candidateId) || existingNames.has(name)) {
+            skippedDup++;
+            continue;
+          }
+
+          const normalized = {
+            id: candidateId,
+            name,
+            ingredient: validIngredients.has(item.ingredient) ? item.ingredient : '卵・豆腐・惣菜',
+            time: validTimes.has(item.time) ? item.time : 'quick',
+            mood: validMoods.has(item.mood) ? item.mood : 'hearty',
+            washLevel: typeof item.washLevel === 'string' ? item.washLevel.trim() : '',
+            sideDish: typeof item.sideDish === 'string' ? item.sideDish.trim() : '',
+            ingredients,
+            step1,
+            step2,
+            tip: typeof item.tip === 'string' ? item.tip.trim() : '',
+            packName:
+              typeof item.packName === 'string' && item.packName.trim()
+                ? item.packName.trim()
+                : containerPackName,
+          };
+
+          toAdd.push(normalized);
+          existingIds.add(normalized.id);
+          existingNames.add(normalized.name);
+          addedCount++;
+        }
+
+        if (addedCount === 0 && skippedDup === 0) {
+          return { ok: false, error: '有効なレシピデータが含まれていませんでした（必須項目：name, ingredients, step1, step2）。' };
+        }
+
+        if (toAdd.length > 0) {
+          state.recipes = [...toAdd, ...state.recipes];
+          saveRecipes();
+        }
+
+        return { ok: true, addedCount, skippedDup, invalidCount };
+      }
+
+      function bindPacksEvents() {
+        const sampleBtn = document.getElementById('fill-sample-pack-btn');
+        const textarea = document.getElementById('pack-json-input');
+        if (sampleBtn && textarea) {
+          sampleBtn.addEventListener('click', () => {
+            textarea.value = JSON.stringify(SAMPLE_ADDON_PACK, null, 2);
+            showToast('お試しパック（3品）のJSONを入力しました');
+          });
+        }
+
+        const importBtn = document.getElementById('import-pack-btn');
+        if (importBtn && textarea) {
+          importBtn.addEventListener('click', () => {
+            const raw = textarea.value.trim();
+            if (!raw) {
+              state.packImportStatus = { type: 'error', text: 'JSONテキストを貼り付けてからボタンを押してください。' };
+              render();
+              return;
+            }
+            const res = mergeRecipePack(raw, '追加パック');
+            if (!res.ok) {
+              state.packImportStatus = { type: 'error', text: res.error };
+              render();
+              const nextTa = document.getElementById('pack-json-input');
+              if (nextTa) nextTa.value = raw;
+            } else {
+              const parts = [`追加完了：${res.addedCount}件を追加しました`];
+              if (res.skippedDup > 0) parts.push(`重複スキップ：${res.skippedDup}件`);
+              if (res.invalidCount > 0) parts.push(`形式不正スキップ：${res.invalidCount}件`);
+              state.packImportStatus = { type: 'success', text: parts.join(' ／ ') };
+              render();
+              showToast(`${res.addedCount}件のレシピを追加しました`, 'success');
+            }
+          });
+        }
+
+        const packFileInput = document.getElementById('pack-file-input');
+        if (packFileInput) {
+          packFileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const content = String(reader.result || '').trim();
+              if (!content) {
+                state.packImportStatus = { type: 'error', text: 'ファイルの中身が空でした。ダウンロードが完了しているか確認してください。' };
+                render();
+                packFileInput.value = '';
+                return;
+              }
+              const res = mergeRecipePack(content, '追加パック');
+              if (!res.ok) {
+                state.packImportStatus = { type: 'error', text: res.error };
+              } else {
+                const parts = [`追加完了：${res.addedCount}件を追加しました`];
+                if (res.skippedDup > 0) parts.push(`重複スキップ：${res.skippedDup}件`);
+                if (res.invalidCount > 0) parts.push(`形式不正スキップ：${res.invalidCount}件`);
+                state.packImportStatus = { type: 'success', text: parts.join(' ／ ') };
+                showToast(`${res.addedCount}件のレシピを追加しました`, 'success');
+              }
+              render();
+              packFileInput.value = '';
+            };
+            reader.onerror = () => {
+              showToast('ファイルの読み込みに失敗しました', 'error');
+              packFileInput.value = '';
+            };
+            reader.readAsText(file, 'utf-8');
+          });
+        }
+
+        document.querySelectorAll('.del-pack-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const packName = btn.dataset.delPack;
+            const count = state.recipes.filter((r) => r.packName === packName).length;
+            showConfirm({
+              title: 'パックを削除しますか？',
+              message: `「${packName}」に含まれる${count}品のメニューをまとめて削除します。`,
+              confirmText: 'パックを削除',
+              danger: true,
+              onConfirm: () => {
+                state.recipes = state.recipes.filter((r) => r.packName !== packName);
+                saveRecipes();
+                render();
+                showToast(`「${packName}」を削除しました`);
+              },
+            });
+          });
+        });
+
+        const buildBackupPayload = () =>
+          JSON.stringify(
+            {
+              app: '今夜のひと皿',
+              version: 2,
+              exportedAt: new Date().toISOString(),
+              recipes: state.recipes,
+              history: state.history,
+            },
+            null,
+            2
+          );
+
+        const copyBackupBtn = document.getElementById('backup-copy-btn');
+        if (copyBackupBtn) {
+          copyBackupBtn.addEventListener('click', () => {
+            const ok = copyTextToClipboard(buildBackupPayload());
+            if (ok) {
+              showToast('全データのJSONをコピーしました', 'success');
+            } else {
+              showToast('コピーに失敗しました', 'error');
+            }
+          });
+        }
+
+        const downloadBackupBtn = document.getElementById('backup-download-btn');
+        if (downloadBackupBtn) {
+          downloadBackupBtn.addEventListener('click', () => {
+            try {
+              const blob = new Blob([buildBackupPayload()], { type: 'application/json;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              const now = new Date();
+              const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+              a.href = url;
+              a.download = `konya-no-hitosara-backup-${ymd}.json`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+              showToast('バックアップファイルを保存しました', 'success');
+            } catch (e) {
+              showToast('ファイルの書き出しに失敗しました', 'error');
+            }
+          });
+        }
+
+        document.querySelectorAll('.restore-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.restoreMode = btn.dataset.restoreMode;
+            render();
+          });
+        });
+
+        const fileInput = document.getElementById('restore-file-input');
+        if (fileInput) {
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const content = String(reader.result || '');
+              processBackupRestore(content);
+              fileInput.value = '';
+            };
+            reader.onerror = () => {
+              showToast('ファイルの読み込みに失敗しました', 'error');
+              fileInput.value = '';
+            };
+            reader.readAsText(file, 'utf-8');
+          });
+        }
+      }
+
+      /** バックアップJSONの復元処理（マージ or 完全上書き） */
+      function processBackupRestore(jsonText) {
+        let parsed;
+        try {
+          parsed = JSON.parse(jsonText);
+        } catch (e) {
+          showToast('有効なJSONファイルではありません', 'error');
+          return;
+        }
+
+        if (state.restoreMode === 'merge') {
+          const res = mergeRecipePack(parsed, '復元パック');
+          if (!res.ok) {
+            showToast(res.error, 'error');
+          } else {
+            render();
+            showToast(`マージ完了：${res.addedCount}件追加（重複${res.skippedDup}件）`, 'success');
+          }
+          return;
+        }
+
+        // 完全上書きモード
+        const recipesArr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.recipes) ? parsed.recipes : null);
+        if (!recipesArr || recipesArr.length === 0) {
+          showToast('復元できるレシピデータが含まれていません', 'error');
+          return;
+        }
+        const historyArr = parsed && Array.isArray(parsed.history) ? parsed.history : null;
+
+        showConfirm({
+          title: 'データを完全上書きしますか？',
+          message: `現在の全データをバックアップファイルの内容（メニュー${recipesArr.length}件${historyArr ? `・履歴${historyArr.length}件` : ''}）で置き換えます。`,
+          confirmText: '上書き復元する',
+          danger: true,
+          onConfirm: () => {
+            state.recipes = [];
+            const res = mergeRecipePack(recipesArr, PACK_STARTER);
+            if (!res.ok) {
+              state.recipes = structuredCloneSafe(STARTER_RECIPES);
+              saveRecipes();
+              showToast('復元データの形式が不正でした', 'error');
+              return;
+            }
+            if (historyArr) {
+              state.history = historyArr;
+              saveHistory();
+            }
+            render();
+            showToast(`完全復元しました（メニュー${state.recipes.length}件）`, 'success');
+          },
+        });
+      }
+
+      // =========================================================================
+      // レシピ詳細モーダル（履歴・管理からの参照＆買い足しコピー対応）
+      // =========================================================================
+      function openDetailModal(recipe) {
+        state.modalRecipe = recipe;
+        state.modalCheckedIngredients = new Set();
+        renderDetailModalContent();
+        const modal = document.getElementById('detail-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDetailModal() {
+        const modal = document.getElementById('detail-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        state.modalRecipe = null;
+      }
+
+      function renderDetailModalContent() {
+        const recipe = state.modalRecipe;
+        const body = document.getElementById('detail-modal-body');
+        if (!recipe || !body) return;
+
+        const checkedCount = state.modalCheckedIngredients.size;
+        const timeLabel = TIME_LABELS[recipe.time] || recipe.time;
+        const moodLabel = MOOD_LABELS[recipe.mood] || recipe.mood;
+
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center gap-2.5">
+              ${getIngredientIcon(recipe.ingredient, 'w-8 h-8')}
+              <h3 class="font-serif text-xl font-semibold text-ink-light dark:text-ink-dark leading-snug">${escapeHtml(recipe.name)}</h3>
+            </div>
+            <dl class="bg-tint-light/70 dark:bg-tint-dark/70 border-y border-rule-light dark:border-rule-dark px-3 py-2.5 space-y-1.5 text-xs rounded-sm">
+              <div class="flex items-baseline justify-between gap-3">
+                <dt class="text-[11px] text-muted-light dark:text-muted-dark shrink-0">条件</dt>
+                <dd class="text-ink-light dark:text-ink-dark font-medium text-right">${escapeHtml(recipe.ingredient)}　・　${escapeHtml(timeLabel)}　・　${escapeHtml(moodLabel)}</dd>
+              </div>
+              ${recipe.washLevel ? `
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="text-[11px] text-muted-light dark:text-muted-dark shrink-0">洗い物</dt>
+                  <dd class="text-ink-light dark:text-ink-dark text-right">${escapeHtml(recipe.washLevel)}</dd>
+                </div>
+              ` : ''}
+              ${recipe.sideDish ? `
+                <div class="flex items-baseline justify-between gap-3">
+                  <dt class="text-[11px] text-muted-light dark:text-muted-dark shrink-0">合う副菜</dt>
+                  <dd class="text-ink-light dark:text-ink-dark text-right">${escapeHtml(recipe.sideDish)}</dd>
+                </div>
+              ` : ''}
+            </dl>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-baseline justify-between">
+              <span class="font-serif text-sm font-semibold text-ink-light dark:text-ink-dark">材料</span>
+              <span class="text-[11px] text-muted-light dark:text-muted-dark">${checkedCount > 0 ? `<span class="text-vermilion dark:text-vermilion-dark font-medium">${checkedCount}点選択中</span>` : '買い足すものをタップ'}</span>
+            </div>
+            <ul class="border-t border-rule-light dark:border-rule-dark divide-y divide-rule-light dark:divide-rule-dark">
+              ${recipe.ingredients.map((ing, idx) => {
+                const isChecked = state.modalCheckedIngredients.has(idx);
+                return `
+                  <li>
+                    <button type="button" data-modal-ing="${idx}"
+                      class="modal-ing-btn w-full min-h-[42px] py-2 px-1 rounded-md text-left flex items-center justify-between gap-2 transition hover:bg-tint-light/60 dark:hover:bg-tint-dark/60">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 ${
+                          isChecked ? 'bg-vermilion dark:bg-vermilion-dark border-vermilion dark:border-vermilion-dark text-white' : 'border-muted-light/60 dark:border-muted-dark/60'
+                        }">
+                          ${isChecked ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>' : ''}
+                        </span>
+                        <span class="text-[13px] text-ink-light dark:text-ink-dark">${escapeHtml(ing)}</span>
+                      </div>
+                      ${isChecked ? '<span class="text-[11px] font-semibold text-vermilion dark:text-vermilion-dark shrink-0">買う</span>' : ''}
+                    </button>
+                  </li>
+                `;
+              }).join('')}
+            </ul>
+            <button type="button" id="modal-copy-shopping-btn"
+              class="w-full py-2.5 rounded-lg border border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-xs font-medium text-ink-light dark:text-ink-dark">
+              ${checkedCount > 0 ? `買い足しリストをコピー（${checkedCount}点）` : '買い足しリストをコピー'}
+            </button>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-rule-light dark:border-rule-dark">
+            <span class="font-serif text-sm font-semibold text-ink-light dark:text-ink-dark">作り方</span>
+            <ol class="space-y-3.5">
+              <li class="flex items-start gap-3">
+                <span class="font-serif text-base leading-none text-muted-light dark:text-muted-dark pt-0.5 tabular-nums shrink-0">01</span>
+                <p class="text-[13px] text-ink-light/90 dark:text-ink-dark/90 leading-relaxed">${escapeHtml(recipe.step1)}</p>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="font-serif text-base leading-none text-muted-light dark:text-muted-dark pt-0.5 tabular-nums shrink-0">02</span>
+                <p class="text-[13px] text-ink-light/90 dark:text-ink-dark/90 leading-relaxed">${escapeHtml(recipe.step2)}</p>
+              </li>
+            </ol>
+          </div>
+
+          ${recipe.tip ? `
+            <div class="bg-tint-light/70 dark:bg-tint-dark/70 pl-3 pr-2.5 py-2.5 border-l-2 border-vermilion/70 dark:border-vermilion-dark/70 rounded-r-md space-y-0.5">
+              <div class="text-[11px] font-semibold text-ink-light dark:text-ink-dark">ひとことコツ</div>
+              <p class="text-xs text-ink-light/85 dark:text-ink-dark/85 leading-relaxed">${escapeHtml(recipe.tip)}</p>
+            </div>
+          ` : ''}
+        `;
+
+        body.querySelectorAll('.modal-ing-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.modalIng);
+            if (state.modalCheckedIngredients.has(idx)) {
+              state.modalCheckedIngredients.delete(idx);
+            } else {
+              state.modalCheckedIngredients.add(idx);
+            }
+            renderDetailModalContent();
+          });
+        });
+
+        const modalCopyBtn = document.getElementById('modal-copy-shopping-btn');
+        if (modalCopyBtn) {
+          modalCopyBtn.addEventListener('click', () => {
+            handleCopyShoppingList(state.modalRecipe, state.modalCheckedIngredients);
+          });
+        }
+      }
+
+      // =========================================================================
+      // レシピ追加・編集モーダル
+      // =========================================================================
+      function openEditorModal(recipe) {
+        const modal = document.getElementById('editor-modal');
+        const titleEl = document.getElementById('editor-modal-title');
+        const idEl = document.getElementById('form-id');
+        const nameEl = document.getElementById('form-name');
+        const ingCatEl = document.getElementById('form-ingredient');
+        const timeEl = document.getElementById('form-time');
+        const moodEl = document.getElementById('form-mood');
+        const washEl = document.getElementById('form-wash');
+        const sideEl = document.getElementById('form-side');
+        const ingredientsEl = document.getElementById('form-ingredients');
+        const step1El = document.getElementById('form-step1');
+        const step2El = document.getElementById('form-step2');
+        const tipEl = document.getElementById('form-tip');
+
+        if (recipe) {
+          titleEl.textContent = 'メニューを編集';
+          idEl.value = recipe.id;
+          nameEl.value = recipe.name || '';
+          ingCatEl.value = recipe.ingredient || '鶏肉';
+          timeEl.value = recipe.time || 'quick';
+          moodEl.value = recipe.mood || 'hearty';
+          washEl.value = recipe.washLevel || '';
+          sideEl.value = recipe.sideDish || '';
+          ingredientsEl.value = Array.isArray(recipe.ingredients) ? recipe.ingredients.join('\n') : '';
+          step1El.value = recipe.step1 || '';
+          step2El.value = recipe.step2 || '';
+          tipEl.value = recipe.tip || '';
+        } else {
+          titleEl.textContent = 'メニューを追加';
+          idEl.value = '';
+          nameEl.value = '';
+          ingCatEl.value = '鶏肉';
+          timeEl.value = 'limit';
+          moodEl.value = 'hearty';
+          washEl.value = '';
+          sideEl.value = '';
+          ingredientsEl.value = '';
+          step1El.value = '';
+          step2El.value = '';
+          tipEl.value = '';
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEditorModal() {
+        const modal = document.getElementById('editor-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function handleSaveRecipeForm(e) {
+        e.preventDefault();
+        const existingId = document.getElementById('form-id').value.trim();
+        const name = document.getElementById('form-name').value.trim();
+        const ingredient = document.getElementById('form-ingredient').value;
+        const time = document.getElementById('form-time').value;
+        const mood = document.getElementById('form-mood').value;
+        const washLevel = document.getElementById('form-wash').value.trim();
+        const sideDish = document.getElementById('form-side').value.trim();
+        const ingredients = document.getElementById('form-ingredients').value
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean);
+        const step1 = document.getElementById('form-step1').value.trim();
+        const step2 = document.getElementById('form-step2').value.trim();
+        const tip = document.getElementById('form-tip').value.trim();
+
+        if (!name || ingredients.length === 0 || !step1 || !step2) {
+          showToast('必須項目（メニュー名・材料・作り方）を入力してください', 'error');
+          return;
+        }
+
+        if (existingId) {
+          const idx = state.recipes.findIndex((r) => r.id === existingId);
+          if (idx !== -1) {
+            const prevPack = state.recipes[idx].packName || PACK_MY_MENU;
+            state.recipes[idx] = {
+              id: existingId,
+              name,
+              ingredient,
+              time,
+              mood,
+              washLevel,
+              sideDish,
+              ingredients,
+              step1,
+              step2,
+              tip,
+              packName: prevPack,
+            };
+            saveRecipes();
+            closeEditorModal();
+            render();
+            showToast('メニューを更新しました', 'success');
+          }
+        } else {
+          const newRecipe = {
+            id: generateId('my'),
+            name,
+            ingredient,
+            time,
+            mood,
+            washLevel,
+            sideDish,
+            ingredients,
+            step1,
+            step2,
+            tip,
+            packName: PACK_MY_MENU,
+          };
+          state.recipes.unshift(newRecipe);
+          saveRecipes();
+          closeEditorModal();
+          render();
+          showToast(`「${name}」をマイメニューに追加しました`, 'success');
+        }
+      }
+
+      // =========================================================================
+      // グローバルイベント登録＆アプリ起動
+      // =========================================================================
+      function bindGlobalEvents() {
+        // 昼間／夜間テーマ切替
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', () => {
+            const nextTheme = state.theme === 'light' ? 'dark' : 'light';
+            applyTheme(nextTheme, true);
+          });
+        }
+
+        // ボトムナビゲーション切替
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            if (!tab) return;
+            state.activeTab = tab;
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        // 詳細モーダル閉じる
+        const detailClose = document.getElementById('detail-modal-close');
+        const detailModal = document.getElementById('detail-modal');
+        if (detailClose) detailClose.addEventListener('click', closeDetailModal);
+        if (detailModal) {
+          detailModal.addEventListener('click', (e) => {
+            if (e.target === detailModal) closeDetailModal();
+          });
+        }
+
+        // エディタモーダル閉じる＆フォーム送信
+        const editorClose = document.getElementById('editor-modal-close');
+        const editorCancel = document.getElementById('editor-cancel-btn');
+        const editorModal = document.getElementById('editor-modal');
+        const recipeForm = document.getElementById('recipe-form');
+        if (editorClose) editorClose.addEventListener('click', closeEditorModal);
+        if (editorCancel) editorCancel.addEventListener('click', closeEditorModal);
+        if (editorModal) {
+          editorModal.addEventListener('click', (e) => {
+            if (e.target === editorModal) closeEditorModal();
+          });
+        }
+        if (recipeForm) {
+          recipeForm.addEventListener('submit', handleSaveRecipeForm);
+        }
+
+        // 洗い物レベル クイック入力ボタン
+        document.querySelectorAll('.quick-wash-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const washInput = document.getElementById('form-wash');
+            if (washInput) washInput.value = btn.dataset.quickWash || '';
+          });
+        });
+
+        // カスタム確認モーダル
+        const confirmCancel = document.getElementById('confirm-cancel');
+        const confirmOk = document.getElementById('confirm-ok');
+        const confirmModal = document.getElementById('confirm-modal');
+        if (confirmCancel) confirmCancel.addEventListener('click', closeConfirmModal);
+        if (confirmOk) {
+          confirmOk.addEventListener('click', () => {
+            const cb = confirmCallback;
+            closeConfirmModal();
+            if (typeof cb === 'function') cb();
+          });
+        }
+        if (confirmModal) {
+          confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) closeConfirmModal();
+          });
+        }
+      }
+
+      function initApp() {
+        loadData();
+        bindGlobalEvents();
+        render();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
