@@ -1247,6 +1247,7 @@
 
         // 3タップ決定フローの状態
         decideStep: 1, // 1 | 2 | 3 | 'result'
+        packFilter: 'all', // 決めるタブのパック絞り込み（'all' または packName）
         selection: {
           ingredient: null,
           time: null,
@@ -1495,12 +1496,41 @@
         return new Set(recentEntries.map((h) => h.recipeId));
       }
 
+      /** レシピの所属パック名（未設定はスターター扱い） */
+      function getRecipePackName(r) {
+        return r.packName || PACK_STARTER;
+      }
+
+      /** 現在のパック絞り込みで抽選対象になるレシピ群 */
+      function getDecidePool() {
+        if (state.packFilter === 'all') return state.recipes;
+        const pool = state.recipes.filter((r) => getRecipePackName(r) === state.packFilter);
+        return pool.length > 0 ? pool : state.recipes;
+      }
+
+      /** 所持しているパックの一覧（スターターを先頭に） */
+      function getAvailablePacks() {
+        const packs = [];
+        state.recipes.forEach((r) => {
+          const p = getRecipePackName(r);
+          if (!packs.includes(p)) packs.push(p);
+        });
+        packs.sort((a, b) => (a === PACK_STARTER ? -1 : 0) - (b === PACK_STARTER ? -1 : 0));
+        return packs;
+      }
+
+      /** パック名の短い表示ラベル */
+      function packShortLabel(p) {
+        if (p === PACK_STARTER) return 'スターター';
+        return p.replace(/^追加パック\s*/, '');
+      }
+
       /**
        * 指定条件に対して優先度順にフォールバック候補リスト（ティア）を構築する
        * 緩和順：完全一致 -> 気分を緩和 -> 気力・時間を緩和 -> 時間と気分を緩和 -> 食材を緩和 -> 全レシピ
        */
       function buildFallbackTiers(ingredient, time, mood) {
-        const all = state.recipes;
+        const all = getDecidePool();
         const tiers = [];
 
         const matchIng = (r) => !ingredient || ingredient === 'おまかせ' || r.ingredient === ingredient;
@@ -1545,10 +1575,12 @@
           });
         }
 
-        // Tier 5: 全メニュー
+        // Tier 5: 全メニュー（パック絞り込み中はそのパック内のみ）
         tiers.push({
           candidates: all,
-          notice: '条件に合うメニューが見つからなかったため全メニューから提案しました',
+          notice: state.packFilter === 'all'
+            ? '条件に合うメニューが見つからなかったため全メニューから提案しました'
+            : '条件に合うメニューが見つからなかったため、選択中のパックから提案しました',
         });
 
         return tiers.filter((t) => t.candidates.length > 0);
@@ -1772,6 +1804,9 @@
 
         // 選択済み条件をさりげないテキストパンくずで表示
         const selectedLabels = [];
+        if (state.packFilter !== 'all') {
+          selectedLabels.push(packShortLabel(state.packFilter));
+        }
         if (state.selection.ingredient) {
           selectedLabels.push(state.selection.ingredient);
         }
@@ -1787,7 +1822,30 @@
         if (step === 1) {
           questionTitle = '今夜のメイン食材は？';
           questionDesc = '冷蔵庫にあるもの、帰りに買いたいものをひとつ。';
-          optionsHtml = `
+          const packs = getAvailablePacks();
+          const packSelectorHtml = packs.length > 1 ? `
+            <div class="space-y-2 pb-5">
+              <p class="text-[11px] font-medium text-muted-light dark:text-muted-dark">パックで選ぶ（選んだパックの中だけで決まります）</p>
+              <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                ${['all', ...packs].map((p) => {
+                  const active = state.packFilter === p;
+                  const label = p === 'all' ? 'すべて' : packShortLabel(p);
+                  const count = p === 'all' ? state.recipes.length : state.recipes.filter((r) => getRecipePackName(r) === p).length;
+                  return `
+                    <button type="button" data-decide-pack="${escapeHtml(p)}"
+                      class="decide-pack-btn shrink-0 px-3 py-1.5 rounded-full border text-[11px] transition ${
+                        active
+                          ? 'border-vermilion dark:border-vermilion-dark text-vermilion dark:text-vermilion-dark font-semibold'
+                          : 'border-rule-light dark:border-rule-dark text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark'
+                      }">
+                      ${escapeHtml(label)}（${count}品）
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : '';
+          optionsHtml = packSelectorHtml + `
             <div class="border-y border-rule-light dark:border-rule-dark grid grid-cols-2">
               ${INGREDIENT_OPTIONS.map((opt, idx) => {
                 const isRightCol = idx % 2 === 1;
@@ -2094,6 +2152,13 @@
           limitBtn.addEventListener('click', triggerLimitShortcut);
         }
 
+        document.querySelectorAll('.decide-pack-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.packFilter = btn.dataset.decidePack;
+            render();
+          });
+        });
+
         document.querySelectorAll('.pick-option-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const step = Number(btn.dataset.pickStep);
@@ -2183,6 +2248,7 @@
 
       function resetDecideFlow() {
         state.decideStep = 1;
+        state.packFilter = 'all';
         state.selection = { ingredient: null, time: null, mood: null };
         state.currentResult = null;
         state.currentNotice = '';
@@ -2533,9 +2599,9 @@
                   献立のバリエーションを増やせる追加レシピパックを販売しています。購入後に届くファイル（またはテキスト）を、下の取り込み欄から追加してください。
                 </p>
               </div>
-              <a href="https://nao-point-lab.booth.pm/" target="_blank" rel="noopener"
+              <a href="https://nao-point-lab.booth.pm/item_lists/nNPTZ04N" target="_blank" rel="noopener"
                 class="block w-full py-3 rounded-lg border border-vermilion dark:border-vermilion-dark text-vermilion dark:text-vermilion-dark text-center text-xs font-semibold transition active:opacity-80">
-                販売ページ（BOOTH）を開く
+                追加パック一覧（BOOTH）を開く
               </a>
             </section>
 
