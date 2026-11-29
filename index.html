@@ -2610,13 +2610,13 @@
               <div class="space-y-1">
                 <h3 class="font-serif text-[15px] font-semibold text-ink-light dark:text-ink-dark">レシピパックを追加する</h3>
                 <p class="text-xs text-muted-light dark:text-muted-dark leading-relaxed">
-                  購入・配布されたパックは、ファイルを選ぶだけでも、JSONテキストの貼り付けでも追加できます。現在のメニューや履歴は残したまま追加されます。
+                  購入・配布されたパックは、ZIPファイルのまま選んでも、JSONファイルやテキストの貼り付けでも追加できます。現在のメニューや履歴は残したまま追加されます。
                 </p>
               </div>
 
               <label class="block w-full py-3 px-4 rounded-lg border border-dashed border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-center text-xs font-medium text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark cursor-pointer transition">
-                <span>パックファイル（.json）を選択して追加</span>
-                <input id="pack-file-input" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+                <span>パックファイル（.zip／.json）を選択して追加</span>
+                <input id="pack-file-input" type="file" accept=".json,.txt,.zip,application/json,text/plain,application/zip,application/x-zip-compressed" class="hidden" />
               </label>
 
               <div class="flex justify-end">
@@ -2724,6 +2724,52 @@
       }
 
       /** パック配列のバリデーション＆正規化＋重複チェックマージ */
+      /**
+       * ZIPファイル（ArrayBuffer）から .json エントリのテキストを取り出す
+       * BOOTH配布のZIPを解凍せずに取り込むため、中央ディレクトリ経由で解析する
+       */
+      async function extractJsonTextFromZip(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        const decoder = new TextDecoder('utf-8');
+        // End of Central Directory を末尾から探す
+        let eocd = -1;
+        for (let i = bytes.length - 22; i >= 0 && i >= bytes.length - 22 - 65536; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error('zip-invalid');
+        const cdCount = view.getUint16(eocd + 10, true);
+        let p = view.getUint32(eocd + 16, true);
+        for (let n = 0; n < cdCount; n++) {
+          if (view.getUint32(p, true) !== 0x02014b50) break;
+          const method = view.getUint16(p + 10, true);
+          const compSize = view.getUint32(p + 20, true);
+          const nameLen = view.getUint16(p + 28, true);
+          const extraLen = view.getUint16(p + 30, true);
+          const commentLen = view.getUint16(p + 32, true);
+          const localOffset = view.getUint32(p + 42, true);
+          const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+          if (name.toLowerCase().endsWith('.json')) {
+            const lNameLen = view.getUint16(localOffset + 26, true);
+            const lExtraLen = view.getUint16(localOffset + 28, true);
+            const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+            const comp = bytes.subarray(dataStart, dataStart + compSize);
+            if (method === 0) {
+              return decoder.decode(comp);
+            }
+            if (method === 8) {
+              if (typeof DecompressionStream === 'undefined') throw new Error('zip-unsupported');
+              const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+              const buf = await new Response(stream).arrayBuffer();
+              return decoder.decode(new Uint8Array(buf));
+            }
+            throw new Error('zip-unsupported');
+          }
+          p += 46 + nameLen + extraLen + commentLen;
+        }
+        throw new Error('zip-no-json');
+      }
+
       function mergeRecipePack(rawInput, defaultPackName = '追加パック') {
         let parsed;
         try {
@@ -2857,19 +2903,19 @@
 
         const packFileInput = document.getElementById('pack-file-input');
         if (packFileInput) {
-          packFileInput.addEventListener('change', (e) => {
+          packFileInput.addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-              const content = String(reader.result || '').trim();
-              if (!content) {
+            const finish = () => { packFileInput.value = ''; };
+            const applyContent = (content) => {
+              const text = String(content || '').trim();
+              if (!text) {
                 state.packImportStatus = { type: 'error', text: 'ファイルの中身が空でした。ダウンロードが完了しているか確認してください。' };
                 render();
-                packFileInput.value = '';
+                finish();
                 return;
               }
-              const res = mergeRecipePack(content, '追加パック');
+              const res = mergeRecipePack(text, '追加パック');
               if (!res.ok) {
                 state.packImportStatus = { type: 'error', text: res.error };
               } else {
@@ -2880,13 +2926,28 @@
                 showToast(`${res.addedCount}件のレシピを追加しました`, 'success');
               }
               render();
-              packFileInput.value = '';
+              finish();
             };
-            reader.onerror = () => {
-              showToast('ファイルの読み込みに失敗しました', 'error');
-              packFileInput.value = '';
-            };
-            reader.readAsText(file, 'utf-8');
+            const isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
+            try {
+              if (isZip) {
+                const buf = await file.arrayBuffer();
+                const jsonText = await extractJsonTextFromZip(buf);
+                applyContent(jsonText);
+              } else {
+                applyContent(await file.text());
+              }
+            } catch (err) {
+              if (err && err.message === 'zip-no-json') {
+                state.packImportStatus = { type: 'error', text: 'ZIPの中にレシピデータ（.json）が見つかりませんでした。購入したパックのZIPかご確認ください。' };
+              } else if (err && (err.message === 'zip-unsupported' || err.message === 'zip-invalid')) {
+                state.packImportStatus = { type: 'error', text: 'このZIPは自動で開けませんでした。お手数ですが、解凍して中の .json ファイルを選んでください。' };
+              } else {
+                state.packImportStatus = { type: 'error', text: 'ファイルの読み込みに失敗しました。' };
+              }
+              render();
+              finish();
+            }
           });
         }
 
