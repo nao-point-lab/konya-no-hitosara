@@ -1591,6 +1591,7 @@
        * @param {boolean} isRedraw - 「別の候補を見る」による引き直しかどうか
        */
       function pickRecipe(isRedraw = false) {
+        try { if (window.goatcounter && window.goatcounter.count) { window.goatcounter.count({ path: isRedraw ? 'event/redraw' : 'event/decide', title: isRedraw ? '引き直し' : '献立決定', event: true }); } } catch (e) {}
         if (state.recipes.length === 0) {
           showToast('メニューが1件も登録されていません', 'error');
           return;
@@ -3439,5 +3440,6 @@
       }
     })();
   </script>
+<script data-goatcounter="https://konya.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
