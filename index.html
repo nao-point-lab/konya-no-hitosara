@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>今夜のひと皿 | 平日夜の3タップ献立即決</title>
+  <title>今夜のひと皿｜今日の夕飯が3秒で決まる無料献立アプリ</title>
 
   <!-- PWA化の下地メタタグ -->
   <meta name="application-name" content="今夜のひと皿" />
@@ -12,17 +12,20 @@
   <meta name="apple-mobile-web-app-title" content="今夜のひと皿" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" id="meta-theme-color" />
-  <meta name="description" content="仕事終わりの平日夜に、スマホ片手3タップで夕飯を即決できる意思決定特化型Webアプリ" />
+  <meta name="description" content="今日の夕飯が3秒で決まる無料の献立アプリ。食材と気分を選ぶだけで今夜の一品が決まり、買い物リストまで作れます。登録不要・ブラウザでそのまま使えます。" />
+  <link rel="canonical" href="https://nao-point-lab.github.io/konya-no-hitosara/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="今夜のひと皿" />
-  <meta property="og:title" content="今夜のひと皿 | 平日夜の3タップ献立即決" />
-  <meta property="og:description" content="仕事終わりの平日夜に、スマホ片手3タップで夕飯を即決できる意思決定特化型Webアプリ" />
+  <meta property="og:title" content="今夜のひと皿｜今日の夕飯が3秒で決まる無料献立アプリ" />
+  <meta property="og:description" content="食材と気分を選ぶだけで、今夜の夕飯が3秒で決まる無料アプリ。買い物リストまで自動で作れます。登録不要。" />
   <meta property="og:url" content="https://nao-point-lab.github.io/konya-no-hitosara/" />
-  <meta property="og:image" content="https://nao-point-lab.github.io/konya-no-hitosara/promo-x.png" />
+  <meta property="og:image" content="https://nao-point-lab.github.io/konya-no-hitosara/ogp.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="今夜のひと皿 | 平日夜の3タップ献立即決" />
-  <meta name="twitter:description" content="仕事終わりの平日夜に、スマホ片手3タップで夕飯を即決できる意思決定特化型Webアプリ" />
-  <meta name="twitter:image" content="https://nao-point-lab.github.io/konya-no-hitosara/promo-x.png" />
+  <meta name="twitter:title" content="今夜のひと皿｜今日の夕飯が3秒で決まる無料献立アプリ" />
+  <meta name="twitter:description" content="食材と気分を選ぶだけで、今夜の夕飯が3秒で決まる無料アプリ。買い物リストまで自動で作れます。登録不要。" />
+  <meta name="twitter:image" content="https://nao-point-lab.github.io/konya-no-hitosara/ogp.png" />
 
   <!-- Google Fonts: Shippori Mincho（見出し・料理名） / Inter & Noto Sans JP（本文・操作UI） -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1987,6 +1990,10 @@
         const checkedCount = state.checkedIngredients.size;
         const timeLabel = TIME_LABELS[recipe.time] || recipe.time;
         const moodLabel = MOOD_LABELS[recipe.mood] || recipe.mood;
+        const shareUrl = 'https://twitter.com/intent/tweet?text='
+          + encodeURIComponent(`今夜の夕飯は「${recipe.name}」に決めた！`)
+          + '&url=' + encodeURIComponent('https://nao-point-lab.github.io/konya-no-hitosara/')
+          + '&hashtags=' + encodeURIComponent('今夜のひと皿');
 
         return `
           <div class="space-y-7 animate-step">
@@ -2152,6 +2159,34 @@
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                 <span>別の候補を引く</span>
               </button>
+            </div>
+
+            <!-- シェア＆追加パックのご案内 -->
+            <div class="space-y-4 pt-2">
+              <a href="${shareUrl}" target="_blank" rel="noopener" data-goatcounter-click="event/share-x"
+                class="w-full py-2.5 px-4 rounded-lg border border-rule-light dark:border-rule-dark hover:border-ink-light dark:hover:border-ink-dark text-xs font-medium text-muted-light dark:text-muted-dark hover:text-ink-light dark:hover:text-ink-dark flex items-center justify-center gap-2 transition active:opacity-75">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2.6h3.1l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L2.8 2.6h6.4l4.4 5.9 5.3-5.9Zm-1.1 17.5h1.7L8.1 4.5H6.3l11.5 15.6Z"/></svg>
+                <span>今夜の献立をXでシェアする</span>
+              </a>
+
+              <aside class="bg-tint-light/70 dark:bg-tint-dark/70 px-4 py-4 rounded-md space-y-2.5">
+                <div class="text-[11px] font-semibold text-vermilion dark:text-vermilion-dark tracking-wider">追加レシピパックのご案内</div>
+                <p class="text-[13px] font-medium text-ink-light dark:text-ink-dark leading-relaxed">疲れた日こそ、迷わず作れる一品を。</p>
+                <p class="text-xs text-ink-light/85 dark:text-ink-dark/85 leading-relaxed">
+                  追加パック Vol.2「疲れた日のスタミナ回復」（全30品・¥480）には、こんなメニューが入っています。
+                </p>
+                <ul class="text-xs text-ink-light/85 dark:text-ink-dark/85 leading-relaxed space-y-1 pl-1">
+                  <li>・手羽中のカリッとガーリックペッパー焼き</li>
+                  <li>・豚バラ肉とニラのスタミナ味噌炒め</li>
+                  <li>・鶏むね肉のピリ辛コチュジャンマヨ焼き</li>
+                </ul>
+                <a href="https://nao-point-lab.booth.pm/items/9254590?utm_source=app&utm_medium=result" target="_blank" rel="noopener" data-goatcounter-click="event/pack-vol2"
+                  class="inline-flex items-center gap-1.5 text-xs font-semibold text-vermilion dark:text-vermilion-dark hover:underline pt-0.5">
+                  <span>Vol.2の詳細をBOOTHで見る（¥480）</span>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                </a>
+                <p class="text-[11px] text-muted-light dark:text-muted-dark leading-relaxed">Vol.1「世界の味」・Vol.3「子どもと食べる やさしい味」もあります。取り込んだパックは、この画面の「パックで選ぶ」から絞り込めます。</p>
+              </aside>
             </div>
           </div>
         `;
